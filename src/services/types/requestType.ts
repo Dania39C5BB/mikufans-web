@@ -1,4 +1,4 @@
-import type { AxiosRequestConfig, AxiosResponse } from 'axios'
+import type { AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
 export interface RequestInterceptors<T = AxiosResponse> {
   // 请求拦截
@@ -12,3 +12,9 @@ export interface RequestInterceptors<T = AxiosResponse> {
 export interface RequestConfig<T = AxiosResponse> extends AxiosRequestConfig {
   interceptors?: RequestInterceptors<T>
 }
+
+// 扩展请求配置类型
+// export interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
+//   // showLoading?: boolean
+//   // 可以添加其他自定义配置
+// }

@@ -3,18 +3,21 @@ import type {
   AxiosInstance,
   AxiosRequestConfig,
   AxiosRequestHeaders,
-  InternalAxiosRequestConfig,
-  AxiosResponse
+  AxiosResponse,
+  InternalAxiosRequestConfig
 } from 'axios'
 import axios from 'axios'
 import { localCache } from '@/utils/cache'
 import message from '@/utils/message'
 import type { RequestConfig } from './types/requestType'
+import { useLoginStore } from '@/stores/login'
 
 // interface CustomAxiosResponse<T = any, R = any> extends AxiosResponse<T, R> {
 //   code: number // 这是一个自定义属性，可以是任何你想要的类型
 //   // 注意：不要在这里重新定义 status，因为它已经存在于 AxiosResponse 中
 // }
+
+let loading: any
 class RequestHttp {
   instance: AxiosInstance
   // 拦截器对象
@@ -33,6 +36,14 @@ class RequestHttp {
       //需要改用 InternalAxiosRequestConfig 类型  但是里面参数会有变化
       //所以暂时不使用 AxiosRequestConfig 类型
       (config: InternalAxiosRequestConfig) => {
+        const { showLoading } = config.data
+        if (showLoading) {
+          loading = ElLoading.service({
+            lock: true,
+            text: '加载中......',
+            background: 'rgba(0, 0, 0, 0.7)'
+          })
+        }
         // 如果数据是 FormData 类型，不设置 Content-Type，浏览器会自动处理
         if (!(config.data instanceof FormData)) {
           config.headers['Content-Type'] = 'application/json'
@@ -43,6 +54,9 @@ class RequestHttp {
         return config
       },
       (err: any) => {
+        if (err.config.showLoading && loading) {
+          loading.close()
+        }
         console.log('全局请求拦截器失败', err)
         message.error('请求发送失败')
         return Promise.reject('请求发送失败')
@@ -55,23 +69,35 @@ class RequestHttp {
      */
     this.instance.interceptors.response.use(
       (res) => {
-        //获取res的请求配置信息
-        const data = res.config && typeof res.config.data === 'string' ? res.config.data : '{}'
-        switch (res.data.code) {
-          case 902:
-          case 903:
-          case 904:
-          case 600: {
-            message.error(res.data.info)
-            return Promise.reject(res.data)
-          }
+        const { showLoading, responseType } = JSON.parse(res.config.data)
+        console.log(JSON.parse(res.config.data), '响应拦截器')
+        //关闭loading
+        if (showLoading && loading) {
+          // setTimeout(() => {
+          loading.close()
+          // }, 1000)
         }
-        return res.data
+        const responseData = res.data
+        if (responseType == 'arraybuffer' || responseType == 'blob') {
+          return responseData
+        }
+        //处理请求
+        switch (responseData.code) {
+          case 200:
+            return responseData
+          //处理认证过期
+          case 901:
+            return handleAuthExpired(responseData)
+          default:
+            return handleApiError(responseData)
+        }
       },
       (err) => {
-        console.log('全局响应拦截器失败', err)
+        if (err.config.showLoading && loading) {
+          loading.close()
+        }
         message.error('请求发送失败')
-        return Promise.reject('全局响应拦截器失败')
+        return Promise.reject({ showError: true, msg: '网络异常' })
       }
     )
   }
@@ -114,6 +140,60 @@ class RequestHttp {
     }
     return this.instance.request<T>({ ...config, method: 'PUT' })
   }
+}
+
+// 认证过期处理函数
+const handleAuthExpired = (responseData: any) => {
+  const loginStore = useLoginStore()
+
+  // 标记需要重新登录
+  loginStore.setLogin(true)
+
+  // 显示提示信息（如果需要）
+  if (responseData.info) {
+    message.error(responseData.info || '登录已过期，请重新登录')
+  }
+
+  // 清除本地token等凭证
+  localCache.removeCache('token')
+
+  // 重定向到登录页
+  if (window.location.pathname !== '/login') {
+    console.log('重定向到登录页')
+    // router.push('/login?redirect=' + encodeURIComponent(window.location.pathname));
+  }
+
+  return Promise.reject({
+    code: 901,
+    type: 'AUTH_EXPIRED',
+    showError: false, // 不显示默认错误提示（因为已经处理了）
+    originalData: responseData // 保留原始响应数据
+  })
+}
+
+// API错误处理函数
+const handleApiError = (responseData: any) => {
+  console.log(responseData)
+
+  // 显示错误信息
+  if (responseData.info) {
+    message.error(responseData.info)
+  }
+
+  // 特殊错误码处理
+  if (responseData.code === 902) {
+    // 例如：权限不足的特殊处理
+    console.log('权限不足的特殊处理')
+    // router.push('/no-permission');
+  }
+
+  return Promise.reject({
+    code: responseData.code,
+    type: 'API_ERROR',
+    showError: true,
+    msg: responseData.info,
+    originalData: responseData
+  })
 }
 
 export default RequestHttp
