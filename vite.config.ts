@@ -16,6 +16,8 @@ export default defineConfig({
     }),
     Components({
       resolvers: [ElementPlusResolver()]
+      // dirs: ['src/components'], // 自动扫描的目录
+      // dts: true
     })
   ],
   resolve: {

@@ -9,10 +9,20 @@ import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 import '@/assets/icon/iconfont.css'
 import Dialog from '@/components/Dialog.vue'
+import Cover from '@/components/Cover.vue'
+import Avatar from '@/components/Avatar.vue'
 const app = createApp(App)
 
 app.use(createPinia())
 app.use(router)
 app.use(ElementPlus)
+/**
+ * 注：
+ * 在这里注册全局组件必须要和对应的文件名字一致才可以如果不一致
+ * 自动导入组件就无法在components.d.ts中导入该组件类型
+ *
+ */
 app.component('commonDialog', Dialog)
+app.component('Cover', Cover)
+app.component('Avatar', Avatar)
 app.mount('#app')

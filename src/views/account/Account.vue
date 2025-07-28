@@ -201,7 +201,6 @@ const submitForm = () => {
       currentOpType.value == 1
         ? await loginHttpRequest({ ...data })
         : await registerHttpRequest({ ...(data as RegisterData) })
-    console.log(result)
     if (currentOpType.value == 0) {
       message.success('注册成功')
       showPanel(1)

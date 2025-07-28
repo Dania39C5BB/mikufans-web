@@ -1,5 +1,5 @@
 import HttpRequestAPI from '@/services'
-
+import type { UserInfo } from '@/stores/login'
 //TS 类型声明
 
 /**
@@ -35,6 +35,14 @@ export interface UserInfoDto {
   checkCode: string
   checkCodeKey: string
 }
+/**
+ * 用户的硬币数 粉丝数 关注数等信息
+ */
+export interface UserCountInfoDto {
+  fansCount: number
+  focusCount: number
+  currentCoinCount: number
+}
 
 /**
  *
@@ -69,8 +77,38 @@ export const loginHttpRequest = (data: LoginUserDto) => {
  * @returns
  */
 export const registerHttpRequest = (data: UserInfoDto) => {
-  return HttpRequestAPI.post({
+  return HttpRequestAPI.post<UserInfo>({
     url: '/web/account/register',
     data: { showLoading: true, ...data }
+  })
+}
+
+/**
+ * 获取用户的硬币数 粉丝数 关注数等信息
+ * @returns
+ */
+export const getUserCountInfo = () => {
+  return HttpRequestAPI.get<UserCountInfoDto>({
+    url: '/web/account/getUserCountInfo'
+  })
+}
+
+/**
+ * 自动登录
+ * @returns
+ */
+export const autoLoginHttpRequest = () => {
+  return HttpRequestAPI.get<UserInfo>({
+    url: '/web/account/autoLogin'
+  })
+}
+
+/**
+ * 退出登录
+ * @returns
+ */
+export const logoutLoginHttpRequest = () => {
+  return HttpRequestAPI.get<UserInfo>({
+    url: '/web/account/logout'
   })
 }

@@ -15,3 +15,21 @@ declare module 'axios' {
   }
   export function create(config?: AxiosRequestConfig): AxiosInstance
 }
+
+declare module 'vue-cookies' {
+  const get: (key: string) => any
+  const set: (
+    key: string,
+    value: any,
+    expires?: string | number | Date,
+    path?: string,
+    domain?: string,
+    secure?: boolean,
+    sameSite?: 'Lax' | 'Strict' | 'None'
+  ) => void
+  const remove: (key: string) => void
+  const isKey: (key: string) => boolean
+  const keys: () => string[]
+  const install: (app: any) => void
+  export { get, set, remove, isKey, keys, install }
+}

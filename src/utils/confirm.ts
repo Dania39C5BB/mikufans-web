@@ -29,7 +29,7 @@ interface ConfirmOptions {
  * @param options 配置选项
  * @returns Promise<void>
  */
-export const confirm = (options: ConfirmOptions): Promise<void> => {
+export const confirmMessageBox = (options: ConfirmOptions): Promise<void> => {
   const {
     message,
     onConfirm,
@@ -71,7 +71,7 @@ export const confirm = (options: ConfirmOptions): Promise<void> => {
  * @param options 配置选项
  */
 export const confirmDanger = (options: Omit<ConfirmOptions, 'type'>) => {
-  return confirm({
+  return confirmMessageBox({
     ...options,
     type: 'error',
     confirmButtonClass: 'el-button--danger'

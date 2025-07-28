@@ -11,7 +11,8 @@ import { localCache } from '@/utils/cache'
 import message from '@/utils/message'
 import type { RequestConfig } from './types/requestType'
 import { useLoginStore } from '@/stores/login'
-
+import { get } from 'vue-cookies'
+console.log(get('token'))
 // interface CustomAxiosResponse<T = any, R = any> extends AxiosResponse<T, R> {
 //   code: number // 这是一个自定义属性，可以是任何你想要的类型
 //   // 注意：不要在这里重新定义 status，因为它已经存在于 AxiosResponse 中
@@ -36,7 +37,7 @@ class RequestHttp {
       //需要改用 InternalAxiosRequestConfig 类型  但是里面参数会有变化
       //所以暂时不使用 AxiosRequestConfig 类型
       (config: InternalAxiosRequestConfig) => {
-        const { showLoading } = config.data
+        const { showLoading = false } = config.data || {}
         if (showLoading) {
           loading = ElLoading.service({
             lock: true,
@@ -48,7 +49,7 @@ class RequestHttp {
         if (!(config.data instanceof FormData)) {
           config.headers['Content-Type'] = 'application/json'
         }
-        const token = localCache.getCache('token') || ''
+        const token = get('token') || ''
         //设置请求头
         ;(config.headers as AxiosRequestHeaders)['token'] = token
         return config
@@ -69,8 +70,9 @@ class RequestHttp {
      */
     this.instance.interceptors.response.use(
       (res) => {
-        const { showLoading, responseType } = JSON.parse(res.config.data)
-        console.log(JSON.parse(res.config.data), '响应拦截器')
+        const data = res.config.data ? JSON.parse(res.config.data) : {}
+        const { showLoading, responseType } = data
+        console.log(data, '响应拦截器')
         //关闭loading
         if (showLoading && loading) {
           // setTimeout(() => {
@@ -93,6 +95,8 @@ class RequestHttp {
         }
       },
       (err) => {
+        console.log(err)
+
         if (err.config.showLoading && loading) {
           loading.close()
         }
