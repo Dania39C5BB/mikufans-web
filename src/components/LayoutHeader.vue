@@ -1,7 +1,32 @@
 <template>
   <div :class="['header-bar', 'header-bar-' + theme]">
     <div class="menu">
-      <router-link to="/" class="iconfont icon-logo">首页</router-link>
+      <el-popover
+        :width="categoryCount * (150 + 21) + 24"
+        trigger="hover"
+        :show-arrow="false"
+        :offset="22"
+        placement="bottom-start"
+      >
+        <template #reference>
+          <router-link to="/" class="iconfont icon-logo">首页</router-link>
+        </template>
+        <div class="nav-list">
+          <div class="nav-part" v-for="index in categoryCount" :key="index">
+            <router-link
+              class="nav-item"
+              v-for="item in categoryStore.categoryList.slice((index - 1) * count, index * count)"
+              :key="item.categoryId"
+              :to="`/v/${item.categoryCode}`"
+            >
+              <span class="icon" v-if="item.icon">
+                <img :src="`${homeStore.sourcePath}${item.icon}`" alt="" />
+              </span>
+              <span class="category-name">{{ item.categoryIdName }}</span>
+            </router-link>
+          </div>
+        </div>
+      </el-popover>
     </div>
     <div class="search-body">
       <div class="search-panel">
@@ -16,17 +41,17 @@
     <div class="user-panel">
       <div class="user-avatar">
         <!-- 已经登录的显示状态 -->
-        <template v-if="loginStore.userInfo && Object.keys(loginStore.userInfo).length > 0">
+        <template v-if="homeStore.userInfo && Object.keys(homeStore.userInfo).length > 0">
           <Avatar
             class="avatar"
-            :avatar="loginStore.userInfo.avatar"
-            :user-id="loginStore.userInfo.userId"
+            :avatar="homeStore.userInfo.avatar"
+            :user-id="homeStore.userInfo.userId"
             :width="35"
             :lazy="false"
             @mouseover="getCountInfo"
           ></Avatar>
           <div class="user-info-panel">
-            <div class="nick-name">{{ loginStore.userInfo.nickName || '默认用户' }}</div>
+            <div class="nick-name">{{ homeStore.userInfo.nickName || '默认用户' }}</div>
             <div class="count-info">
               <div class="count-info-item">
                 <div class="count-value">{{ userCountInfo?.focusCount }}</div>
@@ -41,10 +66,7 @@
                 <div class="count-title">硬币</div>
               </div>
             </div>
-            <router-link
-              :to="`/user/${loginStore.userInfo.userId}`"
-              class="item iconfont icon-user"
-            >
+            <router-link :to="`/user/${homeStore.userInfo.userId}`" class="item iconfont icon-user">
               <span class="item-name">个人中心</span>
               <span class="iconfont icon-left"></span>
             </router-link>
@@ -95,23 +117,25 @@
 
 <script setup lang="ts">
 import { getUserCountInfo, logoutLoginHttpRequest } from '@/services/api/home'
-import { useLoginStore } from '@/stores/login'
+import { useCategoryStore } from '@/stores/category'
+import { useHomeStore } from '@/stores/home'
 import { confirmMessageBox } from '@/utils/confirm'
 import message from '@/utils/message'
-import { ref, withDefaults } from 'vue'
+import { getLocalImage } from '@/utils/utilsFun'
+import { computed, ref, withDefaults } from 'vue'
 interface PropsType {
   theme?: 'light' | 'dark'
 }
 
-const loginStore = useLoginStore()
-
+const homeStore = useHomeStore()
+const categoryStore = useCategoryStore()
 const props = withDefaults(defineProps<PropsType>(), {
   theme: 'light'
 })
 
 //登录
 const login = () => {
-  loginStore.setLogin(true)
+  homeStore.setLogin(true)
 }
 
 //获取用户的硬币数量粉丝数量和关注数量
@@ -134,7 +158,7 @@ const logout = () => {
       if (!res) {
         return
       }
-      loginStore.saveUserInfo(null)
+      homeStore.saveUserInfo(null)
       message.success('退出登录成功')
     },
     onCancel: () => {
@@ -142,6 +166,12 @@ const logout = () => {
     }
   })
 }
+
+//根据分类的数量来算出多少的宽度 默认每列是5个
+const count = 5
+const categoryCount = computed(() => {
+  return Math.ceil(categoryStore.categoryList.length / count)
+})
 </script>
 
 <style lang="less" scoped>
@@ -355,6 +385,43 @@ const logout = () => {
   }
   a {
     color: #61666d;
+  }
+}
+
+.nav-list {
+  display: flex;
+  .nav-part {
+    &:last-child {
+      border-right: none;
+    }
+    padding: 0px 10px;
+    border-right: 1px solid #ddd;
+    .nav-item {
+      display: flex;
+      padding: 0px 10px;
+      height: 35px;
+      border-radius: 3px;
+      cursor: pointer;
+      align-items: center;
+      width: 150px;
+      text-decoration: none;
+      color: #2f3238;
+      &:hover {
+        background: #ddd;
+      }
+      .icon {
+        width: 25px;
+        height: 25px;
+        overflow: hidden;
+        margin-right: 5px;
+        img {
+          width: 100%;
+        }
+      }
+      .category-name {
+        flex: 1;
+      }
+    }
   }
 }
 </style>

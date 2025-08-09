@@ -1,5 +1,5 @@
 import HttpRequestAPI from '@/services'
-import type { UserInfo } from '@/stores/login'
+import type { UserInfo } from '@/stores/home'
 //TS 类型声明
 
 /**
@@ -42,6 +42,45 @@ export interface UserCountInfoDto {
   fansCount: number
   focusCount: number
   currentCoinCount: number
+}
+/**
+ * 首页推荐视频列表
+ */
+export interface VideoInfo {
+  videoId: string
+  nickName: string
+  avatar: string
+  categoryId: number
+  coinCount: number
+  collectCount: number
+  commentCount: number
+  createTime: string
+  damnuCount: number
+  duration: number
+  interaction: string
+  introduction: string
+  lastPlayTime: string
+  lastUpdateTime: string
+  likeCount: number
+  originInfo: string | null
+  pcategoryId: number
+  playCount: number
+  postType: number
+  recommendType: number
+  tags: string
+  userId: string
+  videoCover: string
+  videoName: string
+}
+/**
+ * 首页视频列表
+ */
+export interface VideoInfoPaginationResponse {
+  totalCount: number
+  pageSize: number
+  pageNo: number
+  pageTotal: number
+  list: VideoInfo[]
 }
 
 /**
@@ -110,5 +149,37 @@ export const autoLoginHttpRequest = () => {
 export const logoutLoginHttpRequest = () => {
   return HttpRequestAPI.get<UserInfo>({
     url: '/web/account/logout'
+  })
+}
+
+/**
+ * 获取首页推荐视频列表
+ * @returns
+ */
+export const recommendVideoHttpRequest = () => {
+  return HttpRequestAPI.get<VideoInfo[]>({
+    url: '/web/video/loadRecommendVideo'
+  })
+}
+
+/**
+ * 获取首页视频列表
+ * @returns
+ */
+export const loadVideoListHttpRequest = (data: {
+  categoryId?: number
+  pCategoryId?: number
+  pageNo?: number | string
+  pageSize?: number | string
+}) => {
+  console.log(data, '@@@')
+  const formData = new FormData()
+  formData.append('categoryId', String(data.categoryId))
+  formData.append('pCategoryId', String(data.pCategoryId))
+  formData.append('pageNo', String(data.pageNo))
+  formData.append('pageSize', String(data.pageSize || ''))
+  return HttpRequestAPI.post<VideoInfoPaginationResponse>({
+    url: '/web/video/loadVideoList',
+    data: formData
   })
 }

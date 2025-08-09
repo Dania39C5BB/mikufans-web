@@ -10,7 +10,7 @@ import axios from 'axios'
 import { localCache } from '@/utils/cache'
 import message from '@/utils/message'
 import type { RequestConfig } from './types/requestType'
-import { useLoginStore } from '@/stores/login'
+import { useHomeStore } from '@/stores/home'
 import { get } from 'vue-cookies'
 console.log(get('token'))
 // interface CustomAxiosResponse<T = any, R = any> extends AxiosResponse<T, R> {
@@ -45,10 +45,6 @@ class RequestHttp {
             background: 'rgba(0, 0, 0, 0.7)'
           })
         }
-        // 如果数据是 FormData 类型，不设置 Content-Type，浏览器会自动处理
-        if (!(config.data instanceof FormData)) {
-          config.headers['Content-Type'] = 'application/json'
-        }
         const token = get('token') || ''
         //设置请求头
         ;(config.headers as AxiosRequestHeaders)['token'] = token
@@ -70,14 +66,15 @@ class RequestHttp {
      */
     this.instance.interceptors.response.use(
       (res) => {
-        const data = res.config.data ? JSON.parse(res.config.data) : {}
-        const { showLoading, responseType } = data
-        console.log(data, '响应拦截器')
-        //关闭loading
+        let requestData: any = {}
+        // 如果是FormData则不解析
+        if (!(res.config.data instanceof FormData)) {
+          requestData = res.config.data ? JSON.parse(res.config.data) : {}
+        }
+        const { showLoading, responseType } = requestData
+        // 关闭loading
         if (showLoading && loading) {
-          // setTimeout(() => {
           loading.close()
-          // }, 1000)
         }
         const responseData = res.data
         if (responseType == 'arraybuffer' || responseType == 'blob') {
@@ -124,6 +121,12 @@ class RequestHttp {
   }
 
   post<T>(config: RequestConfig<T>) {
+    if (config.data instanceof FormData) {
+      config.headers = {
+        ...config.headers,
+        'Content-Type': 'multipart/form-data'
+      }
+    }
     return this.instance.request<T>({ ...config, method: 'POST' })
   }
 
@@ -148,10 +151,10 @@ class RequestHttp {
 
 // 认证过期处理函数
 const handleAuthExpired = (responseData: any) => {
-  const loginStore = useLoginStore()
+  const homeStore = useHomeStore()
 
   // 标记需要重新登录
-  loginStore.setLogin(true)
+  homeStore.setLogin(true)
 
   // 显示提示信息（如果需要）
   if (responseData.info) {

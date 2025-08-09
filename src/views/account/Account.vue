@@ -1,6 +1,6 @@
 <template>
   <commonDialog
-    :show="loginStore.isLogin"
+    :show="homeStore.isLogin"
     width="1000px"
     :buttons="dialogConfig.buttons"
     :show-cancel="false"
@@ -117,7 +117,7 @@
 import { onMounted, ref } from 'vue'
 import { useFormRules } from '@/utils/rules'
 import type { FormInstance, FormRules } from 'element-plus'
-import { useLoginStore } from '@/stores/login'
+import { useHomeStore } from '@/stores/home'
 import { getCodeApi, loginHttpRequest, registerHttpRequest } from '@/services/api/home'
 import message from '@/utils/message'
 interface LoginData {
@@ -131,7 +131,7 @@ interface RegisterData extends LoginData {
   nickName: string
 }
 
-const loginStore = useLoginStore()
+const homeStore = useHomeStore()
 
 const dialogConfig = ref({
   buttons: []
@@ -206,8 +206,8 @@ const submitForm = () => {
       showPanel(1)
     } else {
       message.success('登录成功')
-      loginStore.setLogin(false)
-      loginStore.saveUserInfo(result.data)
+      homeStore.setLogin(false)
+      homeStore.saveUserInfo(result.data)
     }
     getCheckCodeInfo()
     formDataRef.value?.resetFields()
@@ -228,7 +228,7 @@ const getSubmitData = (): LoginData | RegisterData => {
 
 //关闭弹窗
 const closeDialog = () => {
-  loginStore.setLogin(false)
+  homeStore.setLogin(false)
 }
 </script>
 

@@ -11,6 +11,11 @@ import '@/assets/icon/iconfont.css'
 import Dialog from '@/components/Dialog.vue'
 import Cover from '@/components/Cover.vue'
 import Avatar from '@/components/Avatar.vue'
+import VideoItem from '@/components/VideoItem.vue'
+import DataLoadMoreList from '@/components/DataLoadMoreList.vue'
+import NoData from '@/components/NoData.vue'
+import Collapse from '@/components/Collapse.vue'
+
 const app = createApp(App)
 
 app.use(createPinia())
@@ -25,4 +30,8 @@ app.use(ElementPlus)
 app.component('commonDialog', Dialog)
 app.component('Cover', Cover)
 app.component('Avatar', Avatar)
+app.component('VideoItem', VideoItem)
+app.component('DataLoadMoreList', DataLoadMoreList)
+app.component('NoData', NoData)
+app.component('Collapse', Collapse)
 app.mount('#app')

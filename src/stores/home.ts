@@ -16,9 +16,17 @@ export interface UserInfo {
 
 type UserInfoOrEmpty = UserInfo | null
 
-export const useLoginStore = defineStore('login', () => {
+export const useHomeStore = defineStore('home', () => {
   const isLogin = ref<boolean>(false)
   const userInfo = ref<UserInfoOrEmpty>()
+  const gridNum = ref(10)
+  const bodyMinWidth = ref(1250)
+  const bodyMaxWidth = ref(2000)
+  const sourcePath = ref('/api/file/getResource?sourceName=')
+  const bodyPadding = ref(150)
+  const carouseMaxCount = ref(1)
+  //浏览器唯一标识ID
+  const deviceId = ref<string>('')
 
   // 用户登录
   const login = async () => {}
@@ -33,5 +41,24 @@ export const useLoginStore = defineStore('login', () => {
     userInfo.value = userInfoData
   }
 
-  return { isLogin, userInfo, setLogin, saveUserInfo, login }
+  //设置浏览器唯一标识ID
+  const saveDeviceId = (id: string) => {
+    deviceId.value = id
+  }
+
+  return {
+    isLogin,
+    userInfo,
+    setLogin,
+    saveUserInfo,
+    login,
+    sourcePath,
+    gridNum,
+    bodyMinWidth,
+    bodyMaxWidth,
+    bodyPadding,
+    carouseMaxCount,
+    deviceId,
+    saveDeviceId
+  }
 })

@@ -24,7 +24,7 @@
         <img
           class="el-image__inner"
           :style="{ 'object-fit': fit }"
-          :src="getLocalImage('playing.gif')"
+          :src="getLocalImage('404_cover.png')"
           alt=""
         />
       </template>
@@ -48,6 +48,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch, withDefaults } from 'vue'
 import { getLocalImage } from '@/utils/utilsFun.ts'
+import { useHomeStore } from '@/stores/home'
+
+const homeStore = useHomeStore()
 const props = withDefaults(
   defineProps<{
     source: string | File
@@ -104,7 +107,7 @@ const fileSource = computed(() => {
 
   // 字符串类型的资源地址
   if (typeof props.source === 'string') {
-    return `${'/api/file/getResource?sourceName='}${props.source}`
+    return `${homeStore.sourcePath}${props.source}`
   }
 
   // File 类型（由 watch 处理，这里只返回缓存结果）
@@ -126,8 +129,7 @@ const imageList = computed(() => {
     return []
   }
   //把_thumbnail去除掉之后就是返回的原始图(预览的大图)
-  const sourceImge =
-    '/api/file/getResource?sourceName=' + props.source.replace('_thumbnail.jpg', '')
+  const sourceImge = 'homeStore.sourcePath' + props.source.replace('_thumbnail.jpg', '')
   return [sourceImge]
 })
 
