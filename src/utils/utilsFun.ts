@@ -55,3 +55,43 @@ export const resetHtmlContent = (data: string) => {
   data = data.replace(/\n/g, '<br>')
   return data
 }
+
+/**
+ *截取文件视频名字
+ */
+export const getFileName = (fileName: string) => {
+  if (!fileName) return fileName
+
+  return fileName.lastIndexOf('.') == -1
+    ? fileName
+    : fileName.substring(0, fileName.lastIndexOf('.'))
+}
+
+/**
+ *将文件大小（以字节为单位）转换 （B、KB、MB、GB
+ */
+export const sizeToStr = (limit: number) => {
+  let size = ''
+  if (limit < 0.1 * 1024) {
+    // 小于0.1KB，则转化成B
+    size = limit.toFixed(2) + 'B'
+  } else if (limit < 1024 * 1024) {
+    // 小于0.1MB，则转化成KB
+    size = (limit / 1024).toFixed(2) + 'KB'
+  } else if (limit < 1024 * 1024 * 1024) {
+    // 小于1GB，则转化成MB
+    size = (limit / (1024 * 1024)).toFixed(2) + 'MB'
+  } else {
+    // 其他转化成GB
+    size = (limit / (1024 * 1024 * 1024)).toFixed(2) + 'GB'
+  }
+
+  const sizeStr = size + '' // 转成字符串
+  const index = sizeStr.indexOf('.') // 获取小数点处的索引
+  const dou = sizeStr.substring(index + 1, 2 + 1) // 获取小数点后两位的值
+  // 判断后两位是否为00，如果是则删除00
+  if (dou === '00') {
+    return sizeStr.substring(0, index) + sizeStr.substr(index + 3, 2)
+  }
+  return size
+}

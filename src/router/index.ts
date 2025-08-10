@@ -28,6 +28,29 @@ const router = createRouter({
           component: () => import('@/views/videoDetail/VideoDetail.vue')
         }
       ]
+    },
+    {
+      path: '/ucenter',
+      name: 'Ucenter',
+      redirect: '/ucenter/home',
+      component: () => import('@/views/ucenter/UcLayout.vue'),
+      children: [
+        {
+          path: '/ucenter/home',
+          name: '用户中心首页',
+          component: () => import('@/views/ucenter/Home.vue')
+        },
+        {
+          path: '/ucenter/postVideo',
+          name: '上传视频',
+          component: () => import('@/views/ucenter/postVideo/Post.vue')
+        },
+        {
+          path: '/ucenter/editVideo',
+          name: '编辑视频',
+          component: () => import('@/views/ucenter/postVideo/Post.vue')
+        }
+      ]
     }
   ]
 })

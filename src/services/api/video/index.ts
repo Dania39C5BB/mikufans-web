@@ -85,7 +85,7 @@ export interface VideoP {
  */
 export interface VideoComment {
   commentId: number
-  pCommentId: number
+  pcommentId: number
   videoId: string
   videoUserId: string
   content: string
@@ -193,7 +193,7 @@ export const VideoDoActionHttpRequest = (data: {
  * 获取视频评论
  * @returns VideoCommentResultVO
  */
-export const videoCommentHttpRequest = (videoId: string, orderType: number, PageNo: number) => {
+export const videoCommentHttpRequest = (videoId: string, orderType: number, PageNo?: number) => {
   return HttpRequestAPI.get<VideoCommentResultVO>({
     url: `/interact/comment/loadComment?videoId=${videoId}&orderType=${orderType}&PageNo=${PageNo}`
   })
@@ -206,8 +206,8 @@ export const videoCommentHttpRequest = (videoId: string, orderType: number, Page
 export const postCommentHttpRequest = (data: {
   videoId: string
   content: string
-  replyCommentId: number
-  imgPath: string
+  replyCommentId?: number
+  imgPath?: string
 }) => {
   const formData = new FormData()
   formData.append('videoId', String(data.videoId))
@@ -216,7 +216,7 @@ export const postCommentHttpRequest = (data: {
   formData.append('imgPath', String(data.imgPath || ''))
   return HttpRequestAPI.post<VideoComment>({
     url: `/interact/comment/postComment`,
-    data: FormData
+    data: formData
   })
 }
 
@@ -241,11 +241,37 @@ export const cancelTopCommentHttpRequest = (commentId: number) => {
 }
 
 /**
- * 取消评论
+ * 删除评论
  * @returns null
  */
 export const userDelCommentHttpRequest = (commentId: number) => {
   return HttpRequestAPI.delete<null>({
     url: `/interact/comment/userDelComment?commentId=${commentId}`
+  })
+}
+
+/**
+ * 上传封面
+ * @returns null
+ */
+
+export const uploadImageHttpRequest = (data: { file: File; createIsThumbnail: boolean }) => {
+  console.log(data.file, '@@@@@')
+  const formData = new FormData()
+  formData.append('file', data.file)
+  formData.append('createIsThumbnail', String(data.createIsThumbnail || ''))
+  return HttpRequestAPI.post<string>({
+    url: `/file/uploadImage`,
+    data: formData
+  })
+}
+
+/**
+ * 获取相似关键词的视频推荐列表
+ * @returns VideoInfo[]
+ */
+export const getRecommendVideoHttpRequest = (keyword: string, videoId: string) => {
+  return HttpRequestAPI.get<VideoInfo[]>({
+    url: `/web/video/getRecommendVideo?keyword=${keyword}&videoId=${videoId}`
   })
 }

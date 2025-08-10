@@ -16,7 +16,7 @@
               type="textarea"
               :rows="1"
               clearable
-              placeholder="提示信息"
+              :placeholder="formData.nickName ? '@' + formData.nickName : ''"
               v-model="formData.content"
               show-word-limit
               :maxlength="500"
@@ -87,8 +87,13 @@
 
 <script setup lang="ts">
 import { useHomeStore } from '@/stores/home'
-import { ref, withDefaults } from 'vue'
+import { onBeforeUnmount, onMounted, onUnmounted, ref, withDefaults } from 'vue'
 import emojiList from '@/utils/Emoji'
+import { mitter } from '@/eventbus/eventBus'
+import message from '@/utils/message'
+import { useRoute } from 'vue-router'
+import { postCommentHttpRequest, uploadImageHttpRequest } from '@/services/api/video'
+import type { UploadRequestHandler, UploadRequestOptions } from 'element-plus'
 
 const props = withDefaults(
   defineProps<{
@@ -100,12 +105,14 @@ const props = withDefaults(
   }
 )
 
+const route = useRoute()
 const homeStore = useHomeStore()
 
 //表单数据
 const formData = ref({
   content: '',
-  imgPath: ''
+  imgPath: '',
+  nickName: ''
 })
 const formDataRef = ref()
 
@@ -126,14 +133,66 @@ const sendEmoji = (item: any) => {
   elPopoverRef.value.hide()
 }
 //发布评论
-const submitComment = () => {}
+const submitComment = async (e: any) => {
+  e.preventDefault()
+  if (!homeStore.userInfo || Object.keys(homeStore.userInfo).length == 0) {
+    homeStore.setLogin(true)
+    return
+  }
+  //判断是在评论区的评论的还是直接评论
+  const params =
+    props.sendType == 0
+      ? { content: formData.value.content, imgPath: formData.value.imgPath }
+      : Object.assign({}, formData.value)
+  if (!params.content) {
+    message.warning('请输入评论')
+    return
+  }
+  const requestParams = {
+    ...params,
+    videoId: route.params.videoId as string
+  }
+  if (requestParams.imgPath) {
+    //上传封面 上传完成之后获取返回的路径赋值给表单数据
+    const imgPath = await uploadImageHttpRequest({
+      file: requestParams.imgPath as unknown as File,
+      createIsThumbnail: true
+    })
+    requestParams.imgPath = imgPath.data
+  }
+  //发布评论
+  const res = await postCommentHttpRequest({
+    ...requestParams
+  })
+  formDataRef.value.resetFields()
+  //清空数据
+  Object.keys(formData.value).forEach((key) => {
+    formData.value[key as keyof typeof formData.value] = ''
+  })
+  message.success('发布成功')
+  mitter.emit('postCommentSuccess', res.data)
+}
 
 //插入图片
-const selectFile = (file: any) => {
-  formData.value.imgPath = file.file
+const selectFile: UploadRequestHandler = (file: UploadRequestOptions) => {
+  console.log(file, '图片')
+  formData.value.imgPath = file.file as unknown as string
+  return Promise.resolve() // 返回一个 resolved 的 Promise
 }
 //上传文件能接受的后缀
 const imageAccept = ref('.jpg,.png,.gif,.bmp,.webp')
+
+onMounted(() => {
+  mitter.on('initCommentData', (data: any) => {
+    if (props.sendType != 0) {
+      formData.value = Object.assign({}, data)
+    }
+  })
+})
+
+onBeforeUnmount(() => {
+  mitter.off('initCommentData')
+})
 </script>
 
 <style lang="less" scoped>

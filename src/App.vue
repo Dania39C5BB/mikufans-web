@@ -7,13 +7,15 @@
 <script setup lang="ts">
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { onBeforeMount, ref } from 'vue'
-import { autoLoginHttpRequest } from './services/api/home'
+import { autoLoginHttpRequest, sysSettingHttpRequest } from './services/api/home'
 import { useHomeStore, type UserInfo } from './stores/home'
 import { get, set } from 'vue-cookies'
 import { loadAllCategoryHttpRequest } from './services/api/category'
 import { useCategoryStore } from './stores/category'
 import FingerprintJS from '@fingerprintjs/fingerprintjs'
+import { useSysSettingStore } from './stores/sysSetting'
 const homeStore = useHomeStore()
+const sysSettingStore = useSysSettingStore()
 const categoryStore = useCategoryStore()
 //当前配置 message 可以让你使用的当前组件库的消息框上限提示为1次 不会重复叠加显示
 const config = ref({
@@ -57,7 +59,6 @@ const getAllCategoryList = async () => {
       categoryMap[sub.categoryCode] = sub
     })
   })
-  console.log(categoryMap, 'map数据')
 
   categoryStore.saveCategoryMap(categoryMap as any)
   categoryStore.saveCategoryList(categoryList)
@@ -80,10 +81,17 @@ const getDeviceId = async () => {
   }
 }
 
+//获取系统设置信息
+const getSysSettingInfo = async () => {
+  const res = await sysSettingHttpRequest()
+  sysSettingStore.saveSysSetting(res.data)
+}
+
 onBeforeMount(() => {
   autoLogin()
   getAllCategoryList()
   getDeviceId()
+  getSysSettingInfo()
 })
 </script>
 

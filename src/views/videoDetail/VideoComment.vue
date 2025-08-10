@@ -13,7 +13,7 @@
       </div>
     </div>
     <div class="comment-content-panel">
-      <VideoCommentSend></VideoCommentSend>
+      <VideoCommentSend :send-type="0"></VideoCommentSend>
     </div>
     <div class="comment-list">
       <DataLoadMoreList
@@ -34,10 +34,11 @@
 <script setup lang="ts">
 import { ACTION_TYPE } from '@/utils/Constants'
 import { videoCommentHttpRequest } from '@/services/api/video'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, onMounted, onUnmounted, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import VideoCommentSend from './VideoCommentSend.vue'
 import VideoCommentItem from './VideoCommentItem.vue'
+import { mitter } from '@/eventbus/eventBus'
 
 const route = useRoute()
 
@@ -49,6 +50,7 @@ const orderType = ref(0)
 //排序规则
 const changeOrder = (type: number) => {
   orderType.value = type
+  loadCommentList()
 }
 //获取视频详情数据
 const videoInfoDetail: any = inject('videoInfo')
@@ -60,12 +62,13 @@ const showComment = computed(() => {
   )
 })
 //获取评论数据
-const loadCommentList = async () => {
+const loadCommentList = async (top = 0) => {
   if (!showComment.value) {
     return
   }
+  const pageNo = top === null || top === 0 ? 0 : dataSource.value?.pageNo || top
   loadingData.value = true
-  const res = await videoCommentHttpRequest(route.params.videoId as string, orderType.value, 1)
+  const res = await videoCommentHttpRequest(route.params.videoId as string, orderType.value, pageNo)
   loadingData.value = false
   const userActionMap: any = {}
   const userActionList = res.data.userActionList
@@ -108,6 +111,75 @@ const setCommentActive = (userActionMap: any, item: any) => {
   }
 }
 loadCommentList()
+
+//展示回复评论的信息输入框
+const showReplyHandler = (commentId: number) => {
+  dataSource.value.list.forEach((item: any) => {
+    if (item.commentId != commentId) {
+      item.showReply = false
+    } else {
+      item.showReply = true
+    }
+  })
+}
+provide('showReply', showReplyHandler)
+
+onMounted(() => {
+  mitter.on('postCommentSuccess', async (comment: any) => {
+    //如果是一级评论
+    if (comment.pcommentId == 0) {
+      dataSource.value.list.unshift(comment)
+      if (!dataSource.value.totalCount) {
+        dataSource.value.totalCount = 1
+      } else {
+        dataSource.value.totalCount++
+      }
+    } else {
+      //TODO 二级评论不作数服务端还没有修改
+      //找到当前你正在回复的评论
+      const curComment = dataSource.value.list.find((item: any) => {
+        return item.commentId == comment.pcommentId
+      })
+      if (!curComment) {
+        return
+      }
+      if (!curComment.children) {
+        curComment.children = []
+      }
+      //给当前的评论数据添加子级评论
+      curComment.children.push(comment)
+    }
+  })
+  mitter.on('topCommentCallback', async () => {
+    //置顶评论成功后重新加载评论数据
+    await loadCommentList()
+  })
+  mitter.on('delUserCommentCallback', (data: any) => {
+    const { commentId, pcommentId } = data
+    if (pcommentId == 0) {
+      //把删除的父级评论过滤掉
+      dataSource.value.list = dataSource.value.list.filter((item: any) => {
+        return item.commentId != commentId
+      })
+      dataSource.value.totalCount--
+    } else {
+      //过滤子评论
+      const pComment = dataSource.value.list.find((item: any) => {
+        return item.commentId == pcommentId
+      })
+
+      pComment.children = pComment.children.filter((item: any) => {
+        return item.commentId != commentId
+      })
+    }
+  })
+})
+
+onUnmounted(() => {
+  mitter.off('topCommentCallback')
+  mitter.off('delUserCommentCallback')
+  mitter.off('postCommentSuccess')
+})
 </script>
 
 <style lang="less" scoped>

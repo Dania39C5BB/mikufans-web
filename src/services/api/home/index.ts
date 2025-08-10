@@ -82,6 +82,18 @@ export interface VideoInfoPaginationResponse {
   pageTotal: number
   list: VideoInfo[]
 }
+/**
+ * 系统设置类型
+ */
+export interface SysSettingVO {
+  registerCoinCount: number
+  postVideoCoinCount: number
+  videoSize: number
+  videoPCount: number
+  videoCount: number
+  commentCount: number
+  danmuCount: number
+}
 
 /**
  *
@@ -153,7 +165,7 @@ export const logoutLoginHttpRequest = () => {
 }
 
 /**
- * 获取首页推荐视频列表
+ * 获取推荐视频列表
  * @returns
  */
 export const recommendVideoHttpRequest = () => {
@@ -164,7 +176,7 @@ export const recommendVideoHttpRequest = () => {
 
 /**
  * 获取首页视频列表
- * @returns
+ * @returns VideoInfoPaginationResponse
  */
 export const loadVideoListHttpRequest = (data: {
   categoryId?: number
@@ -181,5 +193,15 @@ export const loadVideoListHttpRequest = (data: {
   return HttpRequestAPI.post<VideoInfoPaginationResponse>({
     url: '/web/video/loadVideoList',
     data: formData
+  })
+}
+
+/**
+ * 获取系统设置信息
+ * @returns
+ */
+export const sysSettingHttpRequest = () => {
+  return HttpRequestAPI.get<SysSettingVO>({
+    url: '/web/sysSetting/getSysSetting'
   })
 }

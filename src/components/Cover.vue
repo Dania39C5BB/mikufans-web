@@ -33,14 +33,10 @@
     <el-image-viewer
       :hide-on-click-modal="true"
       v-if="showPreview"
-      :url-list="imageList"
       :teleported="true"
-      :initial-index="4"
-      @close="
-        () => {
-          showPreview = false
-        }
-      "
+      :url-list="imageList"
+      :initial-index="0"
+      @close="showPreview = false"
     />
   </div>
 </template>
@@ -107,7 +103,9 @@ const fileSource = computed(() => {
 
   // 字符串类型的资源地址
   if (typeof props.source === 'string') {
-    return `${homeStore.sourcePath}${props.source}`
+    console.log(props.source, ' @@@@@@@@')
+    const modifiedUrl = props.source.replace(/(.*?)\.jpg(_thumbnail\.jpg)/, '$1$2')
+    return `${homeStore.sourcePath}${modifiedUrl}`
   }
 
   // File 类型（由 watch 处理，这里只返回缓存结果）
@@ -129,7 +127,8 @@ const imageList = computed(() => {
     return []
   }
   //把_thumbnail去除掉之后就是返回的原始图(预览的大图)
-  const sourceImge = 'homeStore.sourcePath' + props.source.replace('_thumbnail.jpg', '')
+  const sourceImge = homeStore.sourcePath + props.source.replace('_thumbnail.jpg', '')
+  console.log(sourceImge, '预览图片')
   return [sourceImge]
 })
 
@@ -146,6 +145,13 @@ const coverRef = ref()
 onMounted(() => {
   loadingHeight.value = coverRef.value.clientWidth * props.scale!
 })
+
+function removeMainExtension(url: any) {
+  return url.replace(
+    /(sourceName=[^&]*?)(\.\w+)(_thumbnail\.jpg)/gi,
+    '$1$3' // 保留捕获组1（sourceName=...）和捕获组3（_thumbnail.jpg）
+  )
+}
 </script>
 
 <style lang="less" scoped>

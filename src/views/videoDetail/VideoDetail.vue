@@ -70,6 +70,9 @@
       >
         <VideoDanMu></VideoDanMu>
         <VideoPList></VideoPList>
+        <VideoRecommend
+          v-if="videoInfoDetail?.videoInfo && Object.keys(videoInfoDetail?.videoInfo).length > 0"
+        ></VideoRecommend>
       </div>
     </div>
   </div>
@@ -94,6 +97,7 @@ import VideoDanMu from './VideoDanMu.vue'
 import VideoAction from './VideoAction.vue'
 import VideoSummary from './VideoSummary.vue'
 import VideoComment from './VideoComment.vue'
+import VideoRecommend from './VideoRecommend.vue'
 
 const route = useRoute()
 const router = useRouter()

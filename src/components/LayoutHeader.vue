@@ -89,23 +89,26 @@
         <!-- 未登录 -->
         <Avatar v-else class="avatar" :width="35" :lazy="false" @click="login"></Avatar>
       </div>
-      <div class="user-panel-item">
+      <div class="user-panel-item" @click="navJump('/message')">
         <div class="iconfont icon-message"></div>
         <div>消息</div>
       </div>
-      <div class="user-panel-item">
+      <div
+        class="user-panel-item"
+        @click="navJump(`/user/${homeStore.userInfo?.userId}/collection`)"
+      >
         <div class="iconfont icon-collection"></div>
         <div>收藏</div>
       </div>
-      <div class="user-panel-item">
+      <div class="user-panel-item" @click="navJump('/history')">
         <div class="iconfont icon-history"></div>
         <div>历史</div>
       </div>
-      <div class="user-panel-item">
+      <div class="user-panel-item" @click="navJump('/ucenter/home')">
         <div class="iconfont icon-light"></div>
         <div>创作中心</div>
       </div>
-      <div class="btn-upload">
+      <div class="btn-upload" @click="navJump('/ucenter/postVideo')">
         <el-button type="primary" size="large">
           <span class="iconfont icon-upload"></span>
           <span>投稿</span>
@@ -172,6 +175,15 @@ const count = 5
 const categoryCount = computed(() => {
   return Math.ceil(categoryStore.categoryList.length / count)
 })
+
+//跳转页面
+const navJump = (path: string) => {
+  if (!homeStore.userInfo || Object.keys(homeStore.userInfo).length == 0) {
+    homeStore.setLogin(true)
+    return
+  }
+  window.open(path, '_blank')
+}
 </script>
 
 <style lang="less" scoped>

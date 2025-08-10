@@ -54,7 +54,7 @@
                 @click="topComment"
                 v-if="
                   videoInfoDetail?.videoInfo.userId == homeStore.userInfo?.userId &&
-                  data.pCommentId == 0
+                  data.pcommentId == 0
                 "
               >
                 {{ data.topType == 1 ? '取消置顶' : '置顶' }}
@@ -90,9 +90,18 @@ import VideoCommentItem from './VideoCommentItem.vue'
 import Tag from '@/components/Tag.vue'
 import { useHomeStore } from '@/stores/home'
 import { resetHtmlContent } from '@/utils/utilsFun'
-import { inject, withDefaults } from 'vue'
+import { inject, nextTick, withDefaults } from 'vue'
 import { useRoute } from 'vue-router'
 import VideoCommentSend from './VideoCommentSend.vue'
+import { mitter } from '@/eventbus/eventBus'
+import {
+  cancelTopCommentHttpRequest,
+  topCommentHttpRequest,
+  userDelCommentHttpRequest,
+  VideoDoActionHttpRequest
+} from '@/services/api/video'
+import { ACTION_TYPE } from '@/utils/Constants'
+import { confirmMessageBox } from '@/utils/confirm'
 
 const route = useRoute()
 const homeStore = useHomeStore()
@@ -107,17 +116,87 @@ const props = withDefaults(
   }
 )
 
+const showReply: any = inject('showReply')
+
 const videoInfoDetail: any = inject('videoInfo')
 //点赞
-const doLike = (data: any) => {}
+const doLike = async (data: any) => {
+  await VideoDoActionHttpRequest({
+    videoId: route.params.videoId as string,
+    actionType: ACTION_TYPE.COMMENT_LIKE.value,
+    commentId: data.commentId
+  })
+  //处理页面的数据
+  if (data.hateCountActive) {
+    data.hateCountActive = false
+    data.hateCount--
+  }
+  if (data.likeCountActive) {
+    data.likeCountActive = false
+    data.likeCount--
+  } else {
+    data.likeCountActive = true
+    data.likeCount++
+  }
+}
 //踩
-const doHateLike = (data: any) => {}
+const doHateLike = async (data: any) => {
+  await VideoDoActionHttpRequest({
+    videoId: route.params.videoId as string,
+    actionType: ACTION_TYPE.COMMENT_HATE.value,
+    commentId: data.commentId
+  })
+  //处理页面的数据
+  if (data.likeCountActive) {
+    data.likeCountActive = false
+    data.likeCount--
+  }
+  if (data.hateCountActive) {
+    data.hateCountActive = false
+    data.hateCount--
+  } else {
+    data.hateCountActive = true
+    data.hateCount++
+  }
+}
 //回复评论
-const showReplyHandler = (data: any, replyLevel: number) => {}
+const showReplyHandler = (data: any, replyLevel: number) => {
+  //点击回复展示输入信息框
+  showReply(replyLevel == 1 ? data.commentId : data.pcommentId)
+  nextTick(() => {
+    const commentData = {
+      replyCommentId: data.commentId,
+      nickName: data.nickName
+    }
+    mitter.emit('initCommentData', commentData)
+  })
+}
 //置顶评论
-const topComment = () => {}
+const topComment = () => {
+  confirmMessageBox({
+    message: `确认要${props.data.topType == 1 ? '取消置顶' : '置顶'}评论吗？`,
+    onConfirm: async () => {
+      const res =
+        props.data.topType == 1
+          ? await cancelTopCommentHttpRequest(props.data.commentId)
+          : await topCommentHttpRequest(props.data.commentId)
+      mitter.emit('topCommentCallback')
+    }
+  })
+}
 //删除评论
-const delComment = () => {}
+const delComment = () => {
+  confirmMessageBox({
+    message: `确认要删除评论吗？`,
+    onConfirm: async () => {
+      const res = await userDelCommentHttpRequest(props.data.commentId)
+      mitter.emit('delUserCommentCallback', {
+        commentId: props.data.commentId,
+        pcommentId: props.data.pcommentId
+      })
+    }
+  })
+}
 </script>
 
 <style lang="less" scoped>

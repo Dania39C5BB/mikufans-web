@@ -30,7 +30,8 @@ const props = defineProps<{
   align-items: center;
   position: relative;
   width: 30px;
-  height: 18px;
+  text-align: center;
+  // height: 18px;
   border-radius: 3px;
   vertical-align: text-bottom;
   margin-bottom: 0.0666em;
