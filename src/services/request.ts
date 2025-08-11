@@ -1,6 +1,7 @@
 import { ElLoading } from 'element-plus'
 import type {
   AxiosInstance,
+  AxiosProgressEvent,
   AxiosRequestConfig,
   AxiosRequestHeaders,
   AxiosResponse,
@@ -9,7 +10,7 @@ import type {
 import axios from 'axios'
 import { localCache } from '@/utils/cache'
 import message from '@/utils/message'
-import type { RequestConfig } from './types/requestType'
+import type { CustomAxiosRequestConfig, RequestConfig } from './types/requestType'
 import { useHomeStore } from '@/stores/home'
 import { get } from 'vue-cookies'
 console.log(get('token'))
@@ -71,7 +72,7 @@ class RequestHttp {
         if (!(res.config.data instanceof FormData)) {
           requestData = res.config.data ? JSON.parse(res.config.data) : {}
         }
-        const { showLoading, responseType } = requestData
+        const { showLoading, responseType, errorCallback } = requestData
         // 关闭loading
         if (showLoading && loading) {
           loading.close()
@@ -88,6 +89,9 @@ class RequestHttp {
           case 901:
             return handleAuthExpired(responseData)
           default:
+            if (errorCallback) {
+              errorCallback(responseData)
+            }
             return handleApiError(responseData)
         }
       },
@@ -147,6 +151,91 @@ class RequestHttp {
     }
     return this.instance.request<T>({ ...config, method: 'PUT' })
   }
+
+  postCallback<T>(config: CustomAxiosRequestConfig): Promise<{
+    data: T
+    code: number
+    info: string
+    status: number
+  }> {
+    return new Promise((resolve, reject) => {
+      // 处理FormData类型
+      if (config.data instanceof FormData) {
+        config.headers = {
+          ...config.headers,
+          'Content-Type': 'multipart/form-data'
+        }
+      }
+
+      // 添加进度回调处理
+      const axiosConfig: CustomAxiosRequestConfig = {
+        ...config,
+        method: 'POST',
+        onUploadProgress: (progressEvent: AxiosProgressEvent) => {
+          if (config.uploadProgressCallback) {
+            config.uploadProgressCallback({
+              percent: Math.round((progressEvent.loaded * 100) / (progressEvent.total || 1)),
+              loaded: progressEvent.loaded,
+              total: progressEvent.total || 0,
+              event: progressEvent
+            })
+          }
+        }
+      }
+
+      this.instance
+        .request(axiosConfig)
+        .then((res: AxiosResponse<T>) => {
+          resolve({
+            data: res.data, // 泛型数据
+            code: res.code, // HTTP 状态码
+            info: res.info, // 自定义信息
+            status: res.status // 自定义状态
+          })
+        })
+        .catch((err: any) => {
+          // 优先执行自定义错误回调
+          if (config.errorCallback) {
+            config.errorCallback(err)
+          }
+
+          // 默认错误处理
+          if (config.showError !== false) {
+            const errorMsg = err.msg || err.message || '请求失败'
+            message.error(errorMsg)
+          }
+
+          reject(err)
+        })
+    })
+  }
+  //带有回调函数的请求
+  // private processFormData(config: CustomAxiosRequestConfig) {
+  //   const {
+  //     responseType = 'json',
+  //     showLoading = false,
+  //     showError = true,
+  //     errorCallback,
+  //     uploadProgressCallback,
+  //     ...restConfig
+  //   } = config
+  //   // 设置请求头
+  //   const headers = {
+  //     'Content-Type': 'multipart/form-data',
+  //     ...config.headers
+  //   }
+  //   // if (config.data instanceof FormData) {
+  //   //   config.headers = {
+  //   //     ...config.headers,
+  //   //     'Content-Type': 'multipart/form-data'
+  //   //   }
+  //   //   // 添加上传进度回调
+
+  //   //   if (config.uploadProgressCallback) {
+  //   //     config.uploadProgressCallback()
+  //   //   }
+  //   // }
+  // }
 }
 
 // 认证过期处理函数

@@ -51,7 +51,7 @@
                   class="item iconfont icon-play3"
                   @click="restartUpload(item.uid)"
                 ></div>
-                <div v-else class="item iconfont icon-play3" @click="pauseUpload(item.uid)"></div>
+                <div v-else class="item iconfont icon-pause" @click="pauseUpload(item.uid)"></div>
               </template>
               <div class="item iconfont icon-del" @click="delFile(index)"></div>
             </div>
@@ -81,22 +81,50 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import VideoUploadStart from './VideoUploadStart.vue'
-import type { UploadRequestOptions } from 'element-plus'
+import type { UploadRawFile, UploadRequestOptions } from 'element-plus'
 import { mitter } from '@/eventbus/eventBus'
 import { vDraggable } from 'vue-draggable-plus'
-import { sizeToStr } from '@/utils/utilsFun'
+import { getFileName, sizeToStr } from '@/utils/utilsFun'
 import { useSysSettingStore } from '@/stores/sysSetting'
+import message from '@/utils/message'
+import {
+  delUploadVideoHttpRequest,
+  preUploadVideoHttpRequest,
+  uploadVideoHttpRequest
+} from '@/services/api/video'
 
 const sysSettingStore = useSysSettingStore()
 
 //上传文件能接受的后缀
 const videoAccept = ref('.mp4,.avi,.rmvb,.mkv,.mov')
 
+//分片大小
+const CHUNK_SIZE = 1024 * 64
+//同时最大上传数量
+const MAX_UPLOADING = 3
+
 type StatusItem = {
   icon: string
   value?: string
   desc?: string
   color?: string
+}
+
+type FileType = {
+  file: UploadRawFile
+  edit?: boolean
+  fileName: string
+  uid: number
+  status: string //文件状态
+  totalSize: number //文件总大小
+  uploadSize: number // 文件上传的大小
+  uploadPercent: number //文件上传进度
+  pause: boolean //文件是否暂停上传
+  uploadId?: string //文件预上传ID
+  errorMsg?: string //失败信息
+  del?: boolean
+  chunkIndex?: number
+  fileId?: string
 }
 
 const STATUS: Record<string, StatusItem> = {
@@ -136,34 +164,157 @@ const STATUS: Record<string, StatusItem> = {
 }
 
 //是否显示上传文件页面
-const startUpload = ref(true)
+const startUpload = ref(false)
 
-const fileList = ref<
-  Array<{
-    edit?: boolean
-    fileName: string
-    uid: number
-    status: string
-    totalSize: number
-    uploadSize: number
-    uploadPercent: number
-    pause?: boolean
-  }>
->([
-  {
-    uid: 123,
-    fileName: '测试视频1',
-    status: 'uploading',
-    uploadSize: 1024,
-    totalSize: 10240,
-    uploadPercent: 10
-  }
-])
+//文件列表
+const fileList = ref<Array<FileType>>([])
+
+//找到当前文件
+const getFileByUid = (uid: number): FileType => {
+  const currentFile = fileList.value.find((item) => {
+    return item.uid == uid
+  })
+  return currentFile as FileType
+}
 
 //添加文件
 const addFile = (file: UploadRequestOptions) => {
-  console.log(file.filename)
+  // 获取原始文件对象
+  const rawFile = file.file as UploadRawFile
+
+  // 检查文件数量限制
+  if (fileList.value.length >= (sysSettingStore.sysSetting?.videoCount ?? 0)) {
+    message.warning(`最多只能添加${sysSettingStore.sysSetting?.videoCount}个视频`)
+  }
+
+  // 获取文件名
+  const fileName = getFileName(rawFile.name)
+
+  //开始上传文件
+  const fileItem = {
+    file: rawFile,
+    uid: rawFile.uid,
+    fileName,
+    status: STATUS.waiting.value as string,
+    uploadSize: 0,
+    totalSize: rawFile.size,
+    uploadPercent: 0,
+    pause: false,
+    chunkIndex: 0, //文件分片
+    errorMsg: undefined
+  }
+  //把文件添加到列表中
+  fileList.value.push(fileItem)
+  //文件信息判断
+  if (fileItem.totalSize == 0) {
+    fileItem.status = STATUS.emptyfile.value as string
+    return Promise.resolve()
+  }
+  if (
+    sysSettingStore.sysSetting &&
+    fileItem.totalSize > sysSettingStore.sysSetting.videoSize * 1024 * 1024
+  ) {
+    fileItem.status = STATUS.largefile.value as string
+    return Promise.resolve()
+  }
+  // 检查当前正在上传的文件数量
+  let uploadingFiles = fileList.value.filter((item) => {
+    return item.status == STATUS.uploading.value
+  })
+  // 超过最大同时上传数量
+  if (uploadingFiles.length > MAX_UPLOADING) {
+    return Promise.resolve()
+  }
+  // 开始上传文件（传入文件UID）
+  uploadFile(fileItem.uid)
+  console.log(rawFile, '文件信息')
   return Promise.resolve()
+}
+//上传文件（分片上传）
+const uploadFile = async (uid: number, chunkIndex?: number) => {
+  // 获取当前文件对象
+  const cureentFile = getFileByUid(uid)
+  cureentFile.status = STATUS.uploading.value as string // 更新状态为上传中
+
+  // 设置当前分片索引（默认为0）
+  chunkIndex = chunkIndex ? chunkIndex : 0
+
+  const file = cureentFile.file
+  const fileSize = cureentFile.totalSize // 当前文件总大小
+  const chunks = Math.ceil(fileSize / CHUNK_SIZE) // 计算总分片数
+
+  //如果没有预上传文件ID
+  if (!cureentFile.uploadId) {
+    let resultData = await preUploadVideoHttpRequest(cureentFile.fileName, chunks)
+    if (resultData.code != 200) {
+      cureentFile.status = STATUS.fail.value as string
+      cureentFile.errorMsg = resultData.info
+      return
+    }
+
+    // 保存预上传ID
+    cureentFile.uploadId = resultData.data
+  }
+
+  // 分片上传循环
+  for (let i = chunkIndex; i < chunks; i++) {
+    //如果当前文件已经暂停或者点击了删除就暂停上传
+    if (cureentFile.pause || cureentFile.del) {
+      break
+    }
+
+    // 计算当前分片的起始和结束位置
+    let start = i * CHUNK_SIZE
+    let end = start + CHUNK_SIZE >= fileSize ? fileSize : start + CHUNK_SIZE
+
+    // 获取分片数据
+    let chunkFile = file.slice(start, end)
+
+    //上传分片视频
+    let uploadResult = await uploadVideoHttpRequest(
+      {
+        chunkFile: chunkFile,
+        uploadId: cureentFile.uploadId,
+        chunkIndex: i
+      },
+      {
+        progressCallback: (progress) => {
+          // 更新进度条显示
+          let loaded = progress.loaded
+          if (loaded > fileSize) {
+            loaded = fileSize
+          }
+          // 更新上传进度
+          cureentFile.uploadSize = i * CHUNK_SIZE + loaded
+          cureentFile.uploadPercent = Math.floor((cureentFile.uploadSize / fileSize) * 100)
+        },
+        errorCallback: (error) => {
+          cureentFile.status = STATUS.fail.value as string
+          cureentFile.errorMsg = error
+        }
+      }
+    )
+
+    // 上传失败处理
+    if (uploadResult.code != 200) {
+      return
+    }
+
+    // 更新当前分片索引
+    cureentFile.chunkIndex = i
+
+    // 如果是最后一个分片
+    if (i < chunks - 1) {
+      continue
+    }
+
+    // 上传完成处理
+    cureentFile.status = STATUS.success.value as string
+    cureentFile.uploadPercent = 100
+    // 自动开始下一个等待中的文件上传
+    const nextItem = fileList.value.find((item) => item.status == STATUS.waiting.value)
+    if (nextItem) uploadFile(nextItem.uid)
+  }
 }
 
 //失焦事件
@@ -183,12 +334,36 @@ const editFileName = (index: number) => {
 
 mitter.on('startUpload', () => {
   startUpload.value = true
+  console.log(startUpload.value, '事件')
+
   fileList.value = []
 })
 
-const delFile = (index: number) => {}
-const restartUpload = (uid: number) => {}
-const pauseUpload = (uid: number) => {}
+//删除上传好之后的文件   正在上传的文件或已经
+const delFile = async (index: number) => {
+  //拿到你当前点击的文件
+  const cureentFile = fileList.value[index]
+  cureentFile.del = true
+  fileList.value.splice(index, 1)
+  if (cureentFile.fileId) {
+    return
+  }
+  //删除视频文件
+  const delRes = await delUploadVideoHttpRequest(cureentFile.uploadId as string)
+  console.log(delRes)
+}
+//继续上传
+const restartUpload = (uid: number) => {
+  const cureentFile = getFileByUid(uid)
+  cureentFile.pause = false
+  //重新启动上传
+  uploadFile(uid, cureentFile.chunkIndex)
+}
+//暂停上传
+const pauseUpload = (uid: number) => {
+  const cureentFile = getFileByUid(uid)
+  cureentFile.pause = true
+}
 
 onMounted(() => {})
 

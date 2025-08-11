@@ -1,5 +1,6 @@
 import HttpRequestAPI from '@/services'
 import type { VideoInfo } from '../home'
+import type { ProgressCallback } from '@/services/types/requestType'
 
 //TS 类型声明
 
@@ -251,10 +252,19 @@ export const userDelCommentHttpRequest = (commentId: number) => {
 }
 
 /**
+ * 获取相似关键词的视频推荐列表
+ * @returns VideoInfo[]
+ */
+export const getRecommendVideoHttpRequest = (keyword: string, videoId: string) => {
+  return HttpRequestAPI.get<VideoInfo[]>({
+    url: `/web/video/getRecommendVideo?keyword=${keyword}&videoId=${videoId}`
+  })
+}
+
+/**
  * 上传封面
  * @returns null
  */
-
 export const uploadImageHttpRequest = (data: { file: File; createIsThumbnail: boolean }) => {
   console.log(data.file, '@@@@@')
   const formData = new FormData()
@@ -267,11 +277,54 @@ export const uploadImageHttpRequest = (data: { file: File; createIsThumbnail: bo
 }
 
 /**
- * 获取相似关键词的视频推荐列表
- * @returns VideoInfo[]
+ * 文件预上传
+ * @returns string
  */
-export const getRecommendVideoHttpRequest = (keyword: string, videoId: string) => {
-  return HttpRequestAPI.get<VideoInfo[]>({
-    url: `/web/video/getRecommendVideo?keyword=${keyword}&videoId=${videoId}`
+export const preUploadVideoHttpRequest = (fileName: string, chunks: number) => {
+  const formData = new FormData()
+  formData.append('fileName', String(fileName || ''))
+  formData.append('chunks', String(chunks || ''))
+  return HttpRequestAPI.post<string>({
+    url: `/file/preUploadVideo`,
+    data: formData
+  })
+}
+
+/**
+ * 视频上传
+ * @returns null
+ */
+export const uploadVideoHttpRequest = (
+  data: {
+    chunkFile: Blob
+    uploadId: string
+    chunkIndex: number
+  },
+  callbacks?: {
+    progressCallback?: ProgressCallback
+    errorCallback?: (error: any) => void
+  }
+) => {
+  const formData = new FormData()
+  formData.append('chunkFile', data.chunkFile)
+  formData.append('uploadId', String(data.uploadId || ''))
+  formData.append('chunkIndex', String(data.chunkIndex))
+  return HttpRequestAPI.postCallback<null>({
+    url: `/file/uploadVideo`,
+    data: formData,
+    uploadProgressCallback: callbacks?.progressCallback
+      ? (progress) => callbacks.progressCallback!(progress)
+      : undefined,
+    errorCallback: callbacks?.errorCallback
+  })
+}
+
+/**
+ * 删除上传的视频
+ * @returns string
+ */
+export const delUploadVideoHttpRequest = (uploadId: string) => {
+  return HttpRequestAPI.delete<string>({
+    url: `/file/delUploadVideo?uploadId=${uploadId}`
   })
 }

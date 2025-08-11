@@ -184,7 +184,6 @@ export const loadVideoListHttpRequest = (data: {
   pageNo?: number | string
   pageSize?: number | string
 }) => {
-  console.log(data, '@@@')
   const formData = new FormData()
   formData.append('categoryId', String(data.categoryId))
   formData.append('pCategoryId', String(data.pCategoryId))
