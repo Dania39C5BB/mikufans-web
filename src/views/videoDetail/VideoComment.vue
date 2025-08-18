@@ -13,9 +13,9 @@
       </div>
     </div>
     <div class="comment-content-panel">
-      <VideoCommentSend :send-type="0"></VideoCommentSend>
+      <VideoCommentSend :send-type="0" :show-send="showComment"></VideoCommentSend>
     </div>
-    <div class="comment-list">
+    <div class="comment-list" v-if="showComment">
       <DataLoadMoreList
         layout-type="list"
         load-end="没有更多评论了"
@@ -56,6 +56,8 @@ const changeOrder = (type: number) => {
 const videoInfoDetail: any = inject('videoInfo')
 //是否开启评论区
 const showComment = computed(() => {
+  console.log(videoInfoDetail.value.videoInfo, '@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@')
+
   return (
     videoInfoDetail.value.videoInfo.interaction == null ||
     videoInfoDetail.value.videoInfo.interaction.indexOf('0') == -1

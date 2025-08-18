@@ -23,6 +23,7 @@ export const useHomeStore = defineStore('home', () => {
   const bodyMinWidth = ref(1250)
   const bodyMaxWidth = ref(2000)
   const sourcePath = ref('/api/file/getResource?sourceName=')
+  const videoSourcePath = ref('/api/file/getVideoResource')
   const bodyPadding = ref(150)
   const carouseMaxCount = ref(1)
   //浏览器唯一标识ID
@@ -59,6 +60,7 @@ export const useHomeStore = defineStore('home', () => {
     bodyPadding,
     carouseMaxCount,
     deviceId,
-    saveDeviceId
+    saveDeviceId,
+    videoSourcePath
   }
 })

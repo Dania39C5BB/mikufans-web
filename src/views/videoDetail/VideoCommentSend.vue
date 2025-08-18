@@ -184,6 +184,8 @@ const imageAccept = ref('.jpg,.png,.gif,.bmp,.webp')
 
 onMounted(() => {
   mitter.on('initCommentData', (data: any) => {
+    console.log(data, 'initCommentData')
+
     if (props.sendType != 0) {
       formData.value = Object.assign({}, data)
     }

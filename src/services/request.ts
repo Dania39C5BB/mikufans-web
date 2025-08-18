@@ -152,6 +152,7 @@ class RequestHttp {
     return this.instance.request<T>({ ...config, method: 'PUT' })
   }
 
+  //带有回调函数的请求
   postCallback<T>(config: CustomAxiosRequestConfig): Promise<{
     data: T
     code: number
@@ -209,33 +210,6 @@ class RequestHttp {
         })
     })
   }
-  //带有回调函数的请求
-  // private processFormData(config: CustomAxiosRequestConfig) {
-  //   const {
-  //     responseType = 'json',
-  //     showLoading = false,
-  //     showError = true,
-  //     errorCallback,
-  //     uploadProgressCallback,
-  //     ...restConfig
-  //   } = config
-  //   // 设置请求头
-  //   const headers = {
-  //     'Content-Type': 'multipart/form-data',
-  //     ...config.headers
-  //   }
-  //   // if (config.data instanceof FormData) {
-  //   //   config.headers = {
-  //   //     ...config.headers,
-  //   //     'Content-Type': 'multipart/form-data'
-  //   //   }
-  //   //   // 添加上传进度回调
-
-  //   //   if (config.uploadProgressCallback) {
-  //   //     config.uploadProgressCallback()
-  //   //   }
-  //   // }
-  // }
 }
 
 // 认证过期处理函数

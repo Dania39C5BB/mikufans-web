@@ -50,7 +50,7 @@ getVideoPList()
 
 //刷新页面加载的分P
 const selectVideoFile = () => {
-  console.log(videoList.value[currentP.value - 1].fileId)
+  console.log(videoList.value[currentP.value - 1].fileId, '文件ID文件ID文件ID文件ID')
 
   mitter.emit('changeP', videoList.value[currentP.value - 1].fileId)
 }

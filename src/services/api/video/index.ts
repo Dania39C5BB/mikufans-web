@@ -7,7 +7,7 @@ import type { ProgressCallback } from '@/services/types/requestType'
 /**
  * 分页结果类型
  */
-interface PaginationResultVO<T> {
+export interface PaginationResultVO<T> {
   totalCount: number
   pageSize: number
   pageNo: number
@@ -265,7 +265,7 @@ export const getRecommendVideoHttpRequest = (keyword: string, videoId: string) =
  * 上传封面
  * @returns null
  */
-export const uploadImageHttpRequest = (data: { file: File; createIsThumbnail: boolean }) => {
+export const uploadImageHttpRequest = (data: { file: File; createIsThumbnail?: boolean }) => {
   console.log(data.file, '@@@@@')
   const formData = new FormData()
   formData.append('file', data.file)

@@ -174,7 +174,7 @@ onMounted(() => {
   mitter.on('changeP', (_fileId: any) => {
     console.log(_fileId, '分P文件ID')
     fileId.value = _fileId
-    player.switch = `${homeStore.sourcePath}/${_fileId}/`
+    player.switch = `${homeStore.videoSourcePath}/${_fileId}/`
     player.plugins.artplayerPluginDanmuku.load()
   })
   startTime()

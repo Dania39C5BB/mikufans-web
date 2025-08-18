@@ -99,7 +99,7 @@ const sysSettingStore = useSysSettingStore()
 const videoAccept = ref('.mp4,.avi,.rmvb,.mkv,.mov')
 
 //分片大小
-const CHUNK_SIZE = 1024 * 64
+const CHUNK_SIZE = 1024 * 128
 //同时最大上传数量
 const MAX_UPLOADING = 3
 
@@ -210,6 +210,7 @@ const addFile = (file: UploadRequestOptions) => {
     fileItem.status = STATUS.emptyfile.value as string
     return Promise.resolve()
   }
+  //超过规定的最大限制
   if (
     sysSettingStore.sysSetting &&
     fileItem.totalSize > sysSettingStore.sysSetting.videoSize * 1024 * 1024
@@ -258,6 +259,8 @@ const uploadFile = async (uid: number, chunkIndex?: number) => {
 
   // 分片上传循环
   for (let i = chunkIndex; i < chunks; i++) {
+    console.log(i, '@@@')
+
     //如果当前文件已经暂停或者点击了删除就暂停上传
     if (cureentFile.pause || cureentFile.del) {
       break
@@ -364,6 +367,71 @@ const pauseUpload = (uid: number) => {
   const cureentFile = getFileByUid(uid)
   cureentFile.pause = true
 }
+
+// 获取可提交的上传文件列表
+const getUploadFileList = () => {
+  let failCount = 0 // 统计失败文件数量
+  let noUploadCount = 0 // 统计未完成上传文件数量
+
+  // 遍历文件列表进行检查
+  for (let i = 0, item; (item = fileList.value[i]), i < fileList.value.length; i++) {
+    // 检查失败状态的文件（上传失败或空文件）
+    if (item.status == STATUS.fail.value || item.status == STATUS.emptyfile.value) {
+      failCount++
+      continue
+    }
+
+    // 检查未完成状态的文件（正在上传或等待上传）
+    if (item.status == STATUS.uploading.value || item.status == STATUS.waiting.value) {
+      noUploadCount++
+      continue
+    }
+  }
+
+  // 存在失败文件时的处理
+  if (failCount > 0) {
+    message.warning('请删除上传失败的文件')
+    return null
+  }
+
+  // 存在未完成上传文件时的处理
+  if (noUploadCount > 0) {
+    message.warning('文件还未上传完成无法提交')
+    return null
+  }
+
+  // 构建可提交的文件列表（只包含必要字段）
+  const uploadFileList = fileList.value.map((item) => {
+    return {
+      uploadId: item.uploadId,
+      fileId: item.fileId,
+      fileName: item.fileName
+    }
+  })
+
+  return uploadFileList
+}
+
+const initUploader = (_startUpload: boolean, videoList: any) => {
+  startUpload.value = _startUpload
+  fileList.value.splice(0, fileList.value.length)
+  videoList.forEach((item: any) => {
+    //如果转码成功
+    if (item.transferResult == 1) {
+      item.status = STATUS.success.value
+    } else {
+      item.status = STATUS.fail.value
+    }
+    item.uid = item.fileId
+    item.uploadPercent = 100
+    fileList.value.push(item)
+  })
+}
+
+defineExpose({
+  getUploadFileList,
+  initUploader
+})
 
 onMounted(() => {})
 

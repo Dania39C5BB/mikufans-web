@@ -15,6 +15,8 @@ import VideoItem from '@/components/VideoItem.vue'
 import DataLoadMoreList from '@/components/DataLoadMoreList.vue'
 import NoData from '@/components/NoData.vue'
 import Collapse from '@/components/Collapse.vue'
+import DataList from '@/components/DataList.vue'
+import TableList from '@/components/TableList.vue'
 
 const app = createApp(App)
 
@@ -34,4 +36,6 @@ app.component('VideoItem', VideoItem)
 app.component('DataLoadMoreList', DataLoadMoreList)
 app.component('NoData', NoData)
 app.component('Collapse', Collapse)
+app.component('DataList', DataList)
+app.component('TableList', TableList)
 app.mount('#app')

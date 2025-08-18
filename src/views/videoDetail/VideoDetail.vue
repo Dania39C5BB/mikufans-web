@@ -116,6 +116,8 @@ const getUserInfo = async (userId: string) => {
 //获取视频详情信息
 const getVideoInfo = async () => {
   const res = await videoDetailHttpRequest(route.params.videoId)
+  console.log(res, '视频详情数据')
+
   const resultVideoInfoData = res.data
   let introduction = resultVideoInfoData.videoInfo.introduction || ''
   introduction = introduction.replace(/\r\n/g, '<br>')
