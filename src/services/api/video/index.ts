@@ -1,6 +1,7 @@
 import HttpRequestAPI from '@/services'
 import type { VideoInfo } from '../home'
 import type { ProgressCallback } from '@/services/types/requestType'
+import type { UserAction } from '@/services/types/common'
 
 //TS 类型声明
 
@@ -15,21 +16,6 @@ export interface PaginationResultVO<T> {
   list: T[]
 }
 
-/**
- * 用户行为类型
- */
-export interface UserAction {
-  actionId?: number
-  videoId: string
-  videoUserId: string
-  commentId: number
-  actionType: number
-  actionCount: number
-  userId: string
-  actionTime: string
-  videoCover: string
-  videoName: string
-}
 export interface VideoDetailResultVO {
   videoInfo: VideoInfo
   userActionList: UserAction[]

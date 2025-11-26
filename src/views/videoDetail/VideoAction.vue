@@ -27,15 +27,12 @@ import type { VideoInfo } from '@/services/api/home'
 import { useHomeStore } from '@/stores/home'
 import { computed, inject, onMounted, onUnmounted, ref, watchEffect } from 'vue'
 import { ACTION_TYPE } from '@/utils/Constants'
-import {
-  VideoDoActionHttpRequest,
-  type UserAction,
-  type VideoDetailResultVO
-} from '@/services/api/video'
+import { VideoDoActionHttpRequest, type VideoDetailResultVO } from '@/services/api/video'
 import { useRoute } from 'vue-router'
 import VideoCoin from './VideoCoin.vue'
 import message from '@/utils/message'
 import { mitter } from '@/eventbus/eventBus'
+import type { UserAction } from '@/services/types/common'
 
 const homeStore = useHomeStore()
 const route = useRoute()
