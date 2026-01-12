@@ -44,7 +44,7 @@
 <script setup lang="ts">
 import 'vue-cropper/dist/index.css'
 import { VueCropper } from 'vue-cropper'
-import { inject, nextTick, ref, withDefaults } from 'vue'
+import { inject, nextTick, ref } from 'vue'
 import type { UploadRawFile, UploadRequestOptions } from 'element-plus'
 import message from '@/utils/message'
 

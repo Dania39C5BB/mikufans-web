@@ -1,12 +1,14 @@
 <template>
   <div class="no-data">
-    <div class="iconfont icon-empty"></div>
+    <!-- <div class="iconfont icon-empty"></div> -->
+    <img :src="getLocalImage('bilibili/no_message.png')" alt="" />
     <div class="msg">{{ msg }}</div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { withDefaults } from 'vue'
+import { getLocalImage } from '@/utils/utilsFun'
+
 const props = withDefaults(
   defineProps<{
     msg?: string

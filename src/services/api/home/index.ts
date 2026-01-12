@@ -1,5 +1,7 @@
 import HttpRequestAPI from '@/services'
+import type { PaginationResponse } from '@/services/types/common'
 import type { UserInfo } from '@/stores/home'
+import objectToFormData from '@/utils/dealwith-formdata'
 //TS 类型声明
 
 /**
@@ -71,16 +73,6 @@ export interface VideoInfo {
   userId: string
   videoCover: string
   videoName: string
-}
-/**
- * 首页视频列表
- */
-export interface VideoInfoPaginationResponse {
-  totalCount: number
-  pageSize: number
-  pageNo: number
-  pageTotal: number
-  list: VideoInfo[]
 }
 /**
  * 系统设置类型
@@ -176,7 +168,7 @@ export const recommendVideoHttpRequest = () => {
 
 /**
  * 获取首页视频列表
- * @returns VideoInfoPaginationResponse
+ * @returns PaginationResponse
  */
 export const loadVideoListHttpRequest = (data: {
   categoryId?: number
@@ -184,14 +176,20 @@ export const loadVideoListHttpRequest = (data: {
   pageNo?: number | string
   pageSize?: number | string
 }) => {
-  const formData = new FormData()
-  formData.append('categoryId', String(data.categoryId))
-  formData.append('pCategoryId', String(data.pCategoryId))
-  formData.append('pageNo', String(data.pageNo))
-  formData.append('pageSize', String(data.pageSize || ''))
-  return HttpRequestAPI.post<VideoInfoPaginationResponse>({
+  const formData = objectToFormData(data)
+  return HttpRequestAPI.post<PaginationResponse<VideoInfo>>({
     url: '/web/video/loadVideoList',
     data: formData
+  })
+}
+
+/**
+ * 获取当天的搜索热词
+ * @returns string[]
+ */
+export const getHotKeyWord = () => {
+  return HttpRequestAPI.get<string[]>({
+    url: '/web/video/getHotKeyWord'
   })
 }
 
@@ -201,6 +199,7 @@ export const loadVideoListHttpRequest = (data: {
  */
 export const sysSettingHttpRequest = () => {
   return HttpRequestAPI.get<SysSettingVO>({
-    url: '/web/sysSetting/getSysSetting'
+    url: '/web/sysSetting/getSysSetting',
+    data: { showLoading: true }
   })
 }

@@ -9,7 +9,7 @@ export interface PostVideoDto {
   videoId?: string
   videoCover: string
   videoName: string
-  pcategoryId: number
+  pCategoryId: number
   categoryId?: number
   postType: number
   tags: string
@@ -63,12 +63,36 @@ interface VideoPostEditInfoVO {
 type VideoInfoPostPagination = PaginationResultVO<VideoInfoPost>
 
 /**
- * 获取状态视频的数量
+ * 获取状态视频的数量类型
  */
 interface VideoStatusCountInfoVo {
   auditPassCount: number
   auditFailCount: number
   inProgress: number
+}
+
+/**
+ * 统计类型
+ */
+// 单个统计信息项
+interface StatisticsInfo {
+  dataType: number
+  statisticsCount: number
+  userId: string
+  statisticsDate: string
+}
+// 前一天数据的映射 - key为数据类型，value为统计值
+type BeforeDateDataMap = {
+  [key: number]: number
+}
+// 总统计信息的映射 - key为统计项名称，value为统计值
+type TotalStatisticsInfo = {
+  [key: string]: number
+}
+// 后端返回的结果数据结构
+interface StatisticsResponse {
+  beforeDayDateData: BeforeDateDataMap
+  totalStatisticsInfo: TotalStatisticsInfo
 }
 
 /**
@@ -204,5 +228,25 @@ export const ucenterDelDanMuHttpRequest = (danMuId: number) => {
     params: {
       danMuId
     }
+  })
+}
+
+/**
+ * 获取昨天和全部的统计信息
+ * @returns StatisticsResponse
+ */
+export const getActualTimeStatisticsInfoHttpRequest = () => {
+  return HttpRequestAPI.get<StatisticsResponse>({
+    url: `/web/statistics/getActualTimeStatisticsInfo`
+  })
+}
+
+/**
+ * 获取近7天的统计信息
+ * @returns null
+ */
+export const getWeekStatisticsInfoHttpRequest = (dateType: number) => {
+  return HttpRequestAPI.get<StatisticsInfo[]>({
+    url: `/web/statistics/getWeekStatisticsInfo?dateType=${dateType}`
   })
 }

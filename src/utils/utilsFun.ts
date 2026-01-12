@@ -1,11 +1,15 @@
 import moment from 'moment'
+import 'moment/locale/zh-cn'
+
+moment.locale('zh-cn')
 /**
  * 获取本地图片地址
  * @param image 图片名字
  * @returns 图片的本地地址
  */
 export const getLocalImage = (image: string) => {
-  return new URL(`../assets/${image}`, import.meta.url).href
+  image = `../assets/${image}`
+  return new URL(image, import.meta.url).href
 }
 
 /**
@@ -17,12 +21,15 @@ export const formateDate = (timestamp: string) => {
   const timestampTime = moment(timestamp)
   const days =
     Number.parseInt(moment().format('YYYYMMDD')) - Number.parseInt(timestampTime.format('YYYYMMDD'))
+
   if (days == 0) {
-    return timestampTime.format('HH:mm')
+    return '今天 ' + timestampTime.format('HH:mm')
   } else if (days == 1) {
-    return '昨天'
+    return '昨天 ' + timestampTime.format('HH:mm')
   } else if (days >= 2 && days < 7) {
-    return timestampTime.format('dddd')
+    const weekMap = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+    const dayOfWeek = timestampTime.day()
+    return weekMap[dayOfWeek]
   } else if (days >= 7) {
     return timestampTime.format('YYYY-MM-DD')
   }
