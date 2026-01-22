@@ -102,7 +102,7 @@ const startUpload = (file: File) => {
         width: 200px;
         height: 44px;
         cursor: pointer;
-        background: #00a1d6;
+        background: var(--them_bg);
         border-radius: 4px;
         transition: background-color 0.3s ease;
         text-align: center;

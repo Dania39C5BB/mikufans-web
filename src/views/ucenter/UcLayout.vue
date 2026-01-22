@@ -41,7 +41,7 @@
       </div>
     </div>
   </div>
-  <Account></Account>
+  <Account v-if="homeStore.isLogin"></Account>
 </template>
 
 <script setup lang="ts">
@@ -138,7 +138,7 @@ watch(
     text-align: center;
     overflow: auto;
     .upload-btn {
-      background-color: #00a1d6;
+      background-color: var(--them_bg);
       display: inline-block;
       color: #fff;
       padding: 10px 40px;

@@ -4,7 +4,6 @@
       <template #error>
         <div class="iconfont icon-image-error"></div>
       </template>
-      {{ 222222222 }}
     </el-image>
     <div class="mask" @click="selectImage">{{ coverImage ? '重新上传' : '上传' }}</div>
   </div>
@@ -14,7 +13,7 @@
 <script setup lang="ts">
 import ImageCoverCut from './ImageCoverCut.vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ref, withDefaults } from 'vue'
+import { ref } from 'vue'
 import { asyncComputed } from '@vueuse/core'
 import { useHomeStore } from '@/stores/home'
 

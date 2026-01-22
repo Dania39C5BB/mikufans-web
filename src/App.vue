@@ -1,10 +1,12 @@
 <template>
   <el-config-provider :locale="zhCn" :message="config">
     <router-view></router-view>
+    <Account v-if="homeStore.isLogin"></Account>
   </el-config-provider>
 </template>
 
 <script setup lang="ts">
+import Account from './views/account/Account.vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { onBeforeMount, ref } from 'vue'
 import { autoLoginHttpRequest, sysSettingHttpRequest } from './services/api/home'
@@ -26,7 +28,6 @@ const config = ref({
 //如果当你快距离过期时间小于1天他会重新续期
 const autoLogin = async () => {
   const token = get('token')
-  console.log(token)
   if (!token) {
     return
   }
