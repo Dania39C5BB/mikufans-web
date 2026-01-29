@@ -5,6 +5,7 @@
     :style="{
       'border-radius': borderRadius,
       width: width ? width + 'px' : '100%',
+      'aspect-ratio': width ? 'auto' : 1 / scale,
       height: width ? width * scale + 'px' : '100%'
     }"
   >
@@ -14,11 +15,26 @@
       :fit="fit"
       v-if="fileSource || fileImage"
       @click="showPreviewHandler"
+      style="width: 100%; height: 100%"
     >
       <template #placeholder>
         <div class="loading" :style="{ height: loadingHeight + 'px' }">
-          <img :src="getLocalImage('playing.gif')" alt="" />
+          <el-skeleton style="width: 100%; height: 100%" :rows="1" animated>
+            <template #template>
+              <el-skeleton-item variant="image" style="width: 100%; height: 100%" />
+              <div style="padding: 14px">
+                <el-skeleton-item variant="p" style="width: 50%" />
+                <div style="display: flex; align-items: center; justify-items: space-between">
+                  <el-skeleton-item variant="text" style="margin-right: 16px" />
+                  <el-skeleton-item variant="text" style="width: 30%" />
+                </div>
+              </div>
+            </template>
+          </el-skeleton>
         </div>
+        <!-- <div class="loading" :style="{ height: loadingHeight + 'px' }">
+          <img :src="getLocalImage('playing.gif')" alt="" />
+        </div> -->
       </template>
       <template #error>
         <img
@@ -42,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch, withDefaults } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { getLocalImage } from '@/utils/utilsFun.ts'
 import { useHomeStore } from '@/stores/home'
 
@@ -103,7 +119,6 @@ const fileSource = computed(() => {
 
   // 字符串类型的资源地址
   if (typeof props.source === 'string') {
-    console.log(props.source, ' @@@@@@@@')
     const modifiedUrl = props.source.replace(/(.*?)\.jpg(_thumbnail\.jpg)/, '$1$2')
     return `${homeStore.sourcePath}${modifiedUrl}`
   }

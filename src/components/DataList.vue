@@ -1,6 +1,11 @@
 <template>
+  <!-- 加载状态 -->
+  <!-- <div v-if="loading">
+    <Loading :loading="loading"></Loading>
+  </div> -->
+
   <div v-if="dataSource.list && dataSource.list.length == 0">
-    <no-data msg="空空如也"></no-data>
+    <no-data msg="没有稿件信息呢~"></no-data>
   </div>
   <div class="data-list-panel">
     <template v-for="item in dataSource.list">
@@ -24,6 +29,7 @@ const props = withDefaults(
   defineProps<{
     dataSource: any
     showPagination?: boolean
+    loading?: boolean
   }>(),
   {
     showPagination: true

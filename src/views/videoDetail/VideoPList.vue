@@ -58,12 +58,15 @@ const selectVideoFile = () => {
 //切换分P
 const selectVideo = (index: number) => {
   currentP.value = index
+  console.log(route.path)
+
   router.push({
     path: route.path,
     query: {
       p: index
     }
   })
+  selectVideoFile()
 }
 
 onMounted(() => {

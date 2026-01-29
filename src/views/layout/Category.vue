@@ -4,15 +4,29 @@
       <div class="iconfont icon-hot"></div>
       <div class="info">热门</div>
     </router-link>
+    <!-- 骨架屏 -->
+    <div class="category-skeleton" v-if="loading">
+      <!-- <div class="hot-skeleton">
+        <div class="icon-skeleton"></div>
+        <div class="info-skeleton"></div>
+      </div> -->
+      <div
+        class="category-list-skeleton"
+        :style="{
+          'grid-template-columns': `repeat(${gridNum},1fr)`
+        }"
+      >
+        <div v-for="n in skeletonItemCount" :key="n" class="category-item-skeleton"></div>
+      </div>
+    </div>
     <div
+      v-else
       class="category-list"
       :style="{
         'grid-template-columns': `repeat(${gridNum},1fr)`
       }"
     >
       <template v-for="index in showItemCount" :key="index">
-        <!-- {{ categoryStore.categoryList[index - 1].children.length > 0 }} -->
-        <!-- {{ categoryStore.categoryList![index - 1].children }} -->
         <el-popover
           :width="187"
           trigger="hover"
@@ -91,7 +105,19 @@
       <div class="iconfont icon-hot"></div>
       <div class="info">热门</div>
     </router-link>
+    <!-- 骨架屏 -->
+    <div class="category-skeleton" v-if="loading">
+      <div
+        class="category-list-skeleton"
+        :style="{
+          'grid-template-columns': `repeat(${gridNum},1fr)`
+        }"
+      >
+        <div v-for="n in skeletonItemCount / 2" :key="n" class="category-item-skeleton"></div>
+      </div>
+    </div>
     <div
+      v-else
       class="category-list"
       :style="{
         'grid-template-columns': `repeat(${gridNum},1fr)`
@@ -111,7 +137,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useCategoryStore } from '@/stores/category'
 import { useRoute } from 'vue-router'
 
@@ -128,7 +154,12 @@ const props = withDefaults(
   }
 )
 
+const loading = ref(true)
 const gridNum = ref(10)
+// 骨架屏显示的项目数量
+const skeletonItemCount = computed(() => {
+  return gridNum.value * 2
+})
 
 const showItemCount = computed(() => {
   let count = categoryStore.categoryList?.length
@@ -138,12 +169,94 @@ const showItemCount = computed(() => {
   }
   return count || 0
 })
+
+// 监听分类数据加载状态
+watch(
+  () => categoryStore.categoryList,
+  (newList) => {
+    // 如果有数据了，关闭加载状态
+    if (newList && newList.length > 0) {
+      // 添加一点延迟让动画更自然
+      setTimeout(() => {
+        loading.value = false
+      }, 300)
+    }
+  },
+  { immediate: true }
+)
+
+// 组件挂载后，如果一段时间后数据还没加载，也关闭加载状态（防止长时间显示骨架屏）
+onMounted(() => {
+  // setTimeout(() => {
+  //   if (loading.value && categoryStore.categoryList.length === 0) {
+  //     loading.value = false
+  //   }
+  // }, 3000) // 3秒超时
+})
 </script>
 
 <style lang="less" scoped>
-.category {
+/* 骨架屏样式 */
+.category-skeleton {
+  width: 100%;
   display: flex;
   align-items: flex-start;
+
+  .hot-skeleton {
+    text-align: center;
+    margin-right: 40px;
+
+    .icon-skeleton {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: skeleton-loading 1.5s infinite;
+      margin: 0 auto;
+    }
+
+    .info-skeleton {
+      width: 40px;
+      height: 16px;
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: skeleton-loading 1.5s infinite;
+      border-radius: 4px;
+      margin: 8px auto 0;
+    }
+  }
+
+  .category-list-skeleton {
+    width: 100%;
+    flex: 1;
+    display: grid;
+    gap: 10px;
+
+    .category-item-skeleton {
+      height: 33px;
+      background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+      background-size: 200% 100%;
+      animation: skeleton-loading 1.5s infinite;
+      border-radius: 6px;
+      margin-right: 10px;
+    }
+  }
+}
+
+/* 骨架屏动画 */
+@keyframes skeleton-loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.category {
+  display: flex;
+  align-items: center;
   .hot {
     text-align: center;
     margin-right: 40px;

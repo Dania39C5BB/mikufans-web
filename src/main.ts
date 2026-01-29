@@ -12,13 +12,21 @@ import Dialog from '@/components/Dialog.vue'
 import Cover from '@/components/Cover.vue'
 import Avatar from '@/components/Avatar.vue'
 import VideoItem from '@/components/VideoItem.vue'
+import Loading from '@/components/Loading.vue'
 import DataLoadMoreList from '@/components/DataLoadMoreList.vue'
 import NoData from '@/components/NoData.vue'
 import Collapse from '@/components/Collapse.vue'
 import DataList from '@/components/DataList.vue'
 import TableList from '@/components/TableList.vue'
+import MyTab from '@/components/MyTab.vue'
+import DataGridList from '@/components/DataGridList.vue'
+import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
 const app = createApp(App)
+
+for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+  app.component(key, component)
+}
 
 app.use(createPinia())
 app.use(router)
@@ -38,4 +46,7 @@ app.component('NoData', NoData)
 app.component('Collapse', Collapse)
 app.component('DataList', DataList)
 app.component('TableList', TableList)
+app.component('MyTab', MyTab)
+app.component('DataGridList', DataGridList)
+app.component('Loading', Loading)
 app.mount('#app')

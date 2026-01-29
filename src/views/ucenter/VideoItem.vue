@@ -1,7 +1,7 @@
 <template>
   <div class="video-item" ref="videoItemRef">
     <div class="video-cover">
-      <Cover :source="data.videoCover" />
+      <Cover :source="data.videoCover" fit="cover" />
       <div class="duration">
         {{ convertSecondsToHMS(data.duration) }}
       </div>

@@ -9,7 +9,12 @@
         placement="bottom-start"
       >
         <template #reference>
-          <router-link to="/" class="iconfont icon-logo">首页</router-link>
+          <div class="logo">
+            <router-link to="/">
+              <div class="iconfont icon-logo"></div>
+              <div>首页</div>
+            </router-link>
+          </div>
         </template>
         <div class="nav-list">
           <div class="nav-part" v-for="index in categoryCount" :key="index">
@@ -29,17 +34,55 @@
       </el-popover>
     </div>
     <div class="search-body">
-      <div class="search-panel">
+      <div class="search-panel" @click.stop>
         <div class="search-panel-inner">
-          <div class="input-panel">
-            <input type="text" />
+          <div :class="['input-panel', showHistory ? 'focus-input' : '']">
+            <input
+              :placeholder="placeholder"
+              type="text"
+              @focus="onSearchFocus"
+              v-model="keyword"
+              ref="searchInputRef"
+              @keyup.enter="search"
+            />
             <div class="iconfont icon-search"></div>
+          </div>
+          <div class="history-panel" v-if="showHistory">
+            <div class="search-title">
+              <div class="title">搜索历史</div>
+              <div class="btn-clean" @click="histroyStore.cleanHistory()">清空</div>
+            </div>
+            <div class="search-tag-list">
+              <el-tag
+                v-for="tag in histroyStore.searchHistory"
+                :key="tag"
+                closable
+                type="info"
+                class="search-bg"
+                @click="searchKeyWord(tag)"
+                @close="histroyStore.delHistory(tag)"
+                >{{ tag }}</el-tag
+              >
+            </div>
+            <div class="hot-search-title">热搜</div>
+            <div class="hot-search-list">
+              <div
+                class="search-item"
+                v-for="(item, index) in hotSearchList"
+                @click="searchKeyWord(item)"
+              >
+                {{ index + 1 }} {{ item }}
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
     <div class="user-panel">
-      <div class="user-avatar">
+      <div
+        class="user-avatar"
+        :class="{ 'logged-in': homeStore.userInfo && Object.keys(homeStore.userInfo).length > 0 }"
+      >
         <!-- 已经登录的显示状态 -->
         <template v-if="homeStore.userInfo && Object.keys(homeStore.userInfo).length > 0">
           <Avatar
@@ -90,7 +133,13 @@
         <Avatar v-else class="avatar" :width="35" :lazy="false" @click="login"></Avatar>
       </div>
       <div class="user-panel-item" @click="navJump('/message')">
-        <div class="iconfont icon-message"></div>
+        <el-badge
+          :value="homeStore?.messageNoReadCount"
+          :hidden="homeStore?.messageNoReadCount == 0"
+          class="message-badge"
+        >
+          <div class="iconfont icon-message"></div>
+        </el-badge>
         <div>消息</div>
       </div>
       <div
@@ -119,22 +168,33 @@
 </template>
 
 <script setup lang="ts">
+import { mitter } from '@/eventbus/eventBus'
 import { getUserCountInfo, logoutLoginHttpRequest } from '@/services/api/home'
 import { useCategoryStore } from '@/stores/category'
+import { useHistoryStore } from '@/stores/history'
 import { useHomeStore } from '@/stores/home'
+import { useNavActionStore } from '@/stores/navAcrionStore'
 import { confirmMessageBox } from '@/utils/confirm'
 import message from '@/utils/message'
 import { getLocalImage } from '@/utils/utilsFun'
-import { computed, ref, withDefaults } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 interface PropsType {
   theme?: 'light' | 'dark'
+  hotSearchList?: string[]
 }
 
+const navAcrionStore = useNavActionStore()
+const histroyStore = useHistoryStore()
 const homeStore = useHomeStore()
+const router = useRouter()
 const categoryStore = useCategoryStore()
 const props = withDefaults(defineProps<PropsType>(), {
   theme: 'light'
 })
+
+console.log(navAcrionStore.fixedHeader)
+console.log(navAcrionStore.foceFixedHeader)
 
 //登录
 const login = () => {
@@ -162,6 +222,7 @@ const logout = () => {
         return
       }
       homeStore.saveUserInfo(null)
+      homeStore.setLogin(false)
       message.success('退出登录成功')
     },
     onCancel: () => {
@@ -184,23 +245,75 @@ const navJump = (path: string) => {
   }
   window.open(path, '_blank')
 }
+
+//搜索功能
+const showHistory = ref(false)
+const keyword = ref('')
+const searchInputRef = ref()
+const placeholder = ref('')
+const onSearchFocus = () => {
+  showHistory.value = true
+}
+
+const searchKeyWord = (keyword: string) => {
+  router.push({
+    path: '/search',
+    query: { keyword }
+  })
+}
+
+const search = () => {
+  if (!keyword.value) {
+    keyword.value = placeholder.value
+  }
+  router.push({
+    path: '/search',
+    query: { keyword: keyword.value }
+  })
+}
+
+onMounted(() => {
+  document.addEventListener('click', () => {
+    showHistory.value = false
+  })
+  mitter.on('windowScroll', () => {
+    if (showHistory.value) {
+      showHistory.value = false
+      searchInputRef.value.blur()
+    }
+  })
+})
 </script>
 
 <style lang="less" scoped>
 .header-bar {
+  position: absolute;
+  z-index: 999;
   width: 100%;
   height: 64px;
   padding: 0 25px;
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
+  // background-color: #fff;
   .menu {
     display: flex;
     align-items: center;
     a {
       text-decoration: none;
     }
-    .icon-logo {
-      font-size: 16px;
+    .logo {
+      a {
+        display: flex;
+        align-items: center;
+      }
+      .icon-logo {
+        font-size: 20px;
+        margin-right: 10px;
+      }
+      font-size: 15px;
+      div {
+        font-weight: bold;
+      }
       &::before {
         float: left;
         margin-top: -1px;
@@ -234,15 +347,15 @@ const navJump = (path: string) => {
             border: none;
             background: #f1f2f3;
             border-radius: 5px;
-            padding: 8px 5px;
-            margin: 3px 10px 3px 10px;
+            padding: 5px;
+            margin: 5px;
             &:focus {
               outline: none;
             }
           }
           .iconfont {
-            font-size: 20px;
-            margin-left: 10px;
+            font-size: 18px;
+            margin-right: 5px;
             color: #2f3238;
             width: 35px;
             height: 30px;
@@ -251,8 +364,70 @@ const navJump = (path: string) => {
             justify-content: center;
             border-radius: 5px;
             cursor: pointer;
+            transition: all 0.5s;
             &:hover {
               background-color: #ddd;
+            }
+          }
+        }
+        .focus-input {
+          background-color: #fff;
+          input {
+            padding: 8px;
+          }
+        }
+        .history-panel {
+          background-color: #fff;
+          padding: 10px;
+          text-align: left;
+          .search-title {
+            display: flex;
+            justify-content: space-between;
+            .title {
+              font-size: 16px;
+            }
+            .btn-clean {
+              cursor: pointer;
+              font-size: 13px;
+              color: #9499a0;
+              &:hover {
+                color: #40c5f1;
+              }
+            }
+          }
+          .search-tag-list {
+            margin-top: 10px;
+            .el-tag {
+              cursor: pointer;
+              margin-right: 5px;
+              margin-top: 5px;
+              :deep(.el-tag__content) {
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                max-width: 200px;
+                overflow: hidden;
+              }
+            }
+          }
+          .hot-search-title {
+            margin-top: 10px;
+            font-size: 16px;
+          }
+          .hot-search-list {
+            margin-top: 5px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            .search-item {
+              width: 50%;
+              padding: 8px 5px;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+              &:hover {
+                background-color: #d6d9dd;
+                cursor: pointer;
+              }
             }
           }
         }
@@ -263,6 +438,18 @@ const navJump = (path: string) => {
     display: flex;
     justify-content: flex-end;
     align-items: center;
+    .logged-in:hover {
+      overflow: visible;
+      .avatar {
+        transition-delay: 0.2s, 0.2s;
+        transform: scale(2) translateY(10px) translateX(-10px);
+      }
+      .user-info-panel {
+        transition-delay: 0.2s, 0.2s;
+        opacity: 1;
+        pointer-events: auto !important;
+      }
+    }
     .user-avatar {
       position: relative;
       margin-right: 13px;
@@ -339,16 +526,6 @@ const navJump = (path: string) => {
           cursor: pointer;
         }
       }
-      &:hover {
-        overflow: visible;
-        .avatar {
-          transform: scale(2) translateY(10px) translateX(-10px);
-        }
-        .user-info-panel {
-          opacity: 1;
-          pointer-events: auto !important;
-        }
-      }
       // img {
       //   width: 100%;
       //   border-radius: 50%;
@@ -363,6 +540,10 @@ const navJump = (path: string) => {
         text-align: center;
         font-size: 20px;
         font-weight: normal;
+        margin-bottom: 1px;
+      }
+      div {
+        font-weight: bold;
       }
     }
     .btn-upload {
@@ -392,11 +573,15 @@ const navJump = (path: string) => {
 }
 .header-bar-dark {
   color: #61666d;
+  background-color: #fff;
   .menu {
     color: #61666d;
   }
   a {
     color: #61666d;
+  }
+  .user-panel-item {
+    color: #61666d !important;
   }
 }
 
@@ -435,5 +620,20 @@ const navJump = (path: string) => {
       }
     }
   }
+}
+
+/* 跳动效果 */
+@keyframes jump {
+  0%,
+  100% {
+    transform: translateY(0); /* 起始和结束状态，图标回到原位 */
+  }
+  50% {
+    transform: translateY(-5px); /* 中间状态，图标向上跳动 20px */
+  }
+}
+.default-entry:hover span,
+.user-panel-item:hover .iconfont {
+  animation: jump 0.3s; /* 应用跳动动画效果 */
 }
 </style>

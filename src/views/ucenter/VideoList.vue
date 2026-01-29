@@ -39,7 +39,7 @@
       </div>
     </div>
     <div class="video-list">
-      <DataList :dataSource="dataSource" @loadData="loadVideoList">
+      <DataList :dataSource="dataSource" @loadData="loadVideoList" :loading="loadingData">
         <template #default="{ data }">
           <VideoItem :data="data" @reload="loadVideoList"></VideoItem>
         </template>
@@ -59,6 +59,8 @@ import { useRoute, useRouter } from 'vue-router'
 
 const router = useRouter()
 const route = useRoute()
+
+const loadingData = ref(true)
 
 const videoNameFuzzy = ref<string>()
 const status = ref<number | null>()
@@ -105,6 +107,7 @@ const statusLoad = (_status: number) => {
 
 //获取稿件列表信息
 const loadVideoList = async () => {
+  loadingData.value = true
   let params = {
     pageNo: dataSource.value.pageNo as number,
     videoNameFuzzy: videoNameFuzzy.value as string,
@@ -116,6 +119,7 @@ const loadVideoList = async () => {
     return
   }
   dataSource.value = res.data
+  loadingData.value = false
 }
 
 const cleanStatusLoad = () => {
