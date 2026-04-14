@@ -13,7 +13,7 @@ import message from '@/utils/message'
 import type { CustomAxiosRequestConfig, RequestConfig } from './types/requestType'
 import { useHomeStore } from '@/stores/home'
 import { get } from 'vue-cookies'
-console.log(get('token'))
+
 // interface CustomAxiosResponse<T = any, R = any> extends AxiosResponse<T, R> {
 //   code: number // 这是一个自定义属性，可以是任何你想要的类型
 //   // 注意：不要在这里重新定义 status，因为它已经存在于 AxiosResponse 中
@@ -91,17 +91,38 @@ class RequestHttp {
           default:
             if (errorCallback) {
               errorCallback(responseData)
+              return
             }
             return handleApiError(responseData)
         }
       },
       (err) => {
-        console.log(err)
+        if (err.config) {
+          let showLoading = false
+          const originalData = err.config.data
 
-        if (err.config.showLoading && loading) {
-          loading.close()
+          try {
+            if (originalData instanceof FormData) {
+              // 处理 FormData 类型：尝试获取其中的 showLoading 字段
+              showLoading = originalData.get('showLoading') === 'true'
+            } else {
+              // 非 FormData 类型
+              const dataStr = typeof originalData === 'string' ? originalData : '{}'
+              const parsedData = JSON.parse(dataStr)
+              showLoading = parsedData.showLoading ?? false
+            }
+          } catch (e) {
+            console.log('解析数据失败:', e)
+          }
+
+          // 关闭 loading
+          if (showLoading && loading) {
+            loading.close()
+          }
+
+          message.error('请求发送失败')
         }
-        message.error('请求发送失败')
+
         return Promise.reject({ showError: true, msg: '网络异常' })
       }
     )

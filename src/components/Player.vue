@@ -172,7 +172,6 @@ onMounted(() => {
 
   //切换分P之后监听的事件
   mitter.on('changeP', (_fileId: any) => {
-    console.log(_fileId, '分P文件ID')
     fileId.value = _fileId
     player.switch = `${homeStore.videoSourcePath}/${_fileId}/`
     player.plugins.artplayerPluginDanmuku.load()
@@ -212,7 +211,6 @@ const getDanmuList = async () => {
   }
   //请求弹幕列表数据
   const res = await danmuListHttpRequest(route.params.videoId, fileId.value)
-  console.log(res, '弹幕列表数据')
   mitter.emit('loadDanmu', res.data)
   danmuCount.value = res.data.length
   return res.data
@@ -220,8 +218,6 @@ const getDanmuList = async () => {
 
 //发送弹幕
 const postDanmu = (danmu: PostDanMuDto): any => {
-  console.log(danmu, '发送弹幕')
-
   //如果发布弹幕的时候没有登录
   if (Object.keys(homeStore.userInfo!).length == 0) {
     homeStore.setLogin(true)
@@ -277,7 +273,6 @@ const showDanmu = computed(() => {
     videoInfoDetail.value.videoInfo.interaction.indexOf('1') == -1
   )
 })
-onMounted(() => {})
 </script>
 
 <style lang="less" scoped>

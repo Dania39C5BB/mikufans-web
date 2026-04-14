@@ -42,6 +42,7 @@ import { mitter } from '@/eventbus/eventBus'
 
 const route = useRoute()
 
+const loadingMore = ref(true)
 const loadingData = ref(false)
 const dataSource = ref<any>()
 
