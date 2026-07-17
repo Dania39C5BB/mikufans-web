@@ -293,19 +293,6 @@ TableList       MyTab        DataGridList Loading
 
 > ⚠️ 注册名必须与文件名一致，否则 `components.d.ts` 自动生成类型会不匹配。
 
-## 待优化项
-
-| 问题 | 位置 | 说明 |
-|------|------|------|
-| 空壳文件 | `utils/useCookies.ts` | 仅一行 `//TODO待删除文件`，未使用 |
-| CSS 重复定义 | `base.css` ↔ `base.scss` | 同一套 CSS 变量和滚动条样式定义两次 |
-| 拼写错误 | `stores/home.ts` | `carouseMaxCount` → 应为 `carouselMaxCount` |
-| store 拼写 | `stores/navAcrionStore.ts` | 文件名 `navAcrion` → 应为 `navAction`，但已多处引用 |
-| 大文件未拆分 | `VideoUploader.vue` (1494行) | 建议按功能拆分子组件 |
-| 冗余组件 | `userHome/Focus.vue`, `Fans.vue` | 已被 `FocusFansList.vue` 统一，可能不再使用 |
-| 无路由守卫 | `router/index.ts` | 上传/编辑页面无登录校验 |
-| 无 `.env` | 根目录 | 端口和代理目标硬编码在 `vite.config.ts` |
-
 ## API 代理
 
 开发环境 Vite 代理配置：
