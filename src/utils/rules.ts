@@ -1,5 +1,4 @@
 // src/utils/rules.ts
-import type { FormRules } from 'element-plus'
 import type { Ref } from 'vue'
 export interface IFormData {
   email: string
